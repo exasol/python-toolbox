@@ -30,7 +30,7 @@ class ArgparseResults:
     other: list[str]
 
 
-def _unit_test_context(session: Session) -> ArgparseResults:
+def _arg_parser(default_path: Path) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         formatter_class=argparse.ArgumentDefaultsHelpFormatter
     )
@@ -38,29 +38,23 @@ def _unit_test_context(session: Session) -> ArgparseResults:
         "--paths",
         nargs="+",
         type=Path,
-        default=[UNIT_TESTS_DIRECTORY],
+        default=[default_path],
+        metavar="PATH",
         help="Paths (files or directories) to be tested",
     )
     parser.add_argument(
         "--coverage", action="store_true", help="Enable the collection of coverage data"
     )
+    return parser
+
+
+def _unit_test_context(session: Session) -> ArgparseResults:
+    parser = _arg_parser(default_path=UNIT_TESTS_DIRECTORY)
     return ArgparseResults(*parser.parse_known_args(session.posargs))
 
 
 def _integration_test_context(session: Session) -> ArgparseResults:
-    parser = argparse.ArgumentParser(
-        formatter_class=argparse.ArgumentDefaultsHelpFormatter
-    )
-    parser.add_argument(
-        "--paths",
-        nargs="+",
-        type=Path,
-        default=[INTEGRATION_TESTS_DIRECTORY],
-        help="Paths (files or directories) to be tested",
-    )
-    parser.add_argument(
-        "--coverage", action="store_true", help="Enable the collection of coverage data"
-    )
+    parser = _arg_parser(default_path=INTEGRATION_TESTS_DIRECTORY)
     parser.add_argument(
         "--db-version",
         default=PROJECT_CONFIG.minimum_exasol_version,

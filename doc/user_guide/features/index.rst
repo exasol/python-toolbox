@@ -5,6 +5,7 @@ Features
 
 .. toctree::
    :maxdepth: 2
+   :hidden:
 
    formatting_code/index
    github_workflows/index
@@ -12,21 +13,27 @@ Features
    creating_a_release
    managing_dependencies/index
    git_hooks/index
-   agent_skills/index
    metrics/collecting_metrics
+   agent_skills/index
 
 Uniform Project Layout
 ----------------------
 
-The PTB expects a default project layout following "convention over configuration" wherever possible and reasonable.
-See the cookiecutter project template, which can be found in directory `project-template`, for more details.
-For more details on this, please check out section :ref:`Getting Started` section.
+The PTB expects a default project layout following "convention over
+configuration". :ref:`Initial files and directories <Getting Started>` in new
+projects are created by a *Cookiecutter* `project-template
+<project_template_>`_.
+
+.. _project_template: https://github.com/exasol/python-toolbox/tree/main/project-template
 
 Nox
 ---
 
-The most central tool when interacting with the toolbox is :code:`nox`, which is the task runner used across all of Exasol's Python-based projects.
-The toolbox itself provides various standard tasks and a plugin mechanism to extend these tasks as needed. For more information regarding nox, please visit the `nox homepage <https://nox.thea.codes/en/stable/>`_.
+The task runner `Nox <nox_>`_ is the most central tool when interacting with
+the PTB. The toolbox itself provides various standard tasks (so-called *Nox
+sessions*).
+
+.. _nox: https://nox.thea.codes/en/stable
 
 Central files in regards to nox and the toolbox are:
 
@@ -36,7 +43,6 @@ Central files in regards to nox and the toolbox are:
 Important Nox Commands
 ^^^^^^^^^^^^^^^^^^^^^^
 
-
 Use :code:`nox -l` to show the current list of sessions for your project
 
 Common examples are as follows:
@@ -45,6 +51,6 @@ Common examples are as follows:
 * :code:`nox -s test:unit` runs unit tests.
 * :code:`nox -s workflow:generate -- all` updates PTB workflow files.
 
-For more details, see the feature pages in this guide. They include formatting,
-GitHub workflows, dependency management, release preparation, and code-quality
-reporting.
+For more details, see the dedicated sections on specific features including
+formatting, GitHub workflows, dependency management, release preparation, and
+code-quality reporting.

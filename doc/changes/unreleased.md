@@ -18,3 +18,4 @@ In this major release, we:
    * Removed Nox session `test:coverage`
    * Removed Nox session `project:check`
    * Modified Nox sessions `test:unit` and `test:integration` to accept one or more files or directories via `--paths`, overriding the default test directory
+* #1001: Updated CLI option and documentation for nox sessions `test:*`

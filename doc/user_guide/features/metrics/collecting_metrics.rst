@@ -32,23 +32,45 @@ Generate Code Quality Results
 For each result type, there is a dedicated nox session, generating one or multiple
 files and based on a selected external Python tool.
 
-+------------------------------------+-----------------------------+--------------+
-| Nox session                        | Generated files             | Based on     |
-+====================================+=============================+==============+
-| ``lint:code``                      | ``.lint.json``              | ``pylint``   |
-+------------------------------------+-----------------------------+--------------+
-| ``lint:security``                  | ``.security.json``          | ``bandit``   |
-+------------------------------------+-----------------------------+--------------+
-| ``test:unit -- --coverage``        | ``.coverage``               | ``coverage`` |
-+------------------------------------+-----------------------------+--------------+
-| ``test:integration -- --coverage`` | ``.coverage``               | ``coverage`` |
-+------------------------------------+-----------------------------+--------------+
+.. list-table::
+   :header-rows: 1
+   :widths: 4 3 5
 
-These results are computed for each element in your build matrix, e.g. for each
-Python version defined in the `PROJECT_CONFIG` of the ``noxconfig.py`` file.
+   * - Nox session
+     - Generated files
+     - Based on
+   * - ``lint:code``
+     - ``.lint.json``
+     - ``pylint``
+   * - ``lint:security``
+     - ``.security.json``
+     - ``bandit``
+   * - ``test:unit -- --coverage``
+     - ``.coverage``
+     - ``coverage``
+   * - ``test:integration -- --coverage``
+     - ``.coverage``
+     - ``coverage``
+
+These results are computed for each element in your build matrix, e.g. for
+each Python version defined in constant ``PROJECT_CONFIG`` in file
+``noxconfig.py``.
 
 The GitHub workflows of your project can use a build matrix and multiple test
 workflows, for example to distinguish fast and slow tests.
+
+The test workflows can use CLI option ``--paths`` supported by both nox
+sessions ``test:unit`` and ``test:integration`` to only run a subset of the
+tests in specific directories or files:
+
+.. code-block:: shell
+
+    poetry run -- nox -s test:integration -- \
+       --paths test/gpu test/test_regression.py \
+       --coverage
+
+Still, option ``--coverage`` enables to collect coverage data and pass it to
+SonarQube analysis for aggregation and reporting.
 
 
 Report Code Quality Results
@@ -76,18 +98,6 @@ then runs the following Nox sessions:
 |                          | * Uploads lint, security, and coverage data to Sonar     |
 +--------------------------+----------------------------------------------------------+
 
-After that, Sonar becomes the main review surface for combined PTB code-quality results.
-
-
-Configure Sonar
-+++++++++++++++
-
-See :ref:`sonarqube_analysis` for the repository, secret, and
-``pyproject.toml`` configuration needed for Sonar.
-
-
-Handle Findings
-+++++++++++++++
-
-See :ref:`ignore_findings` if a Sonar finding cannot be fixed immediately and
-must be explicitly accepted or ignored.
+After that, Sonar becomes the main review surface for combined PTB
+code-quality results, see the dedicated subsections for details on
+configuration and handling findings.
