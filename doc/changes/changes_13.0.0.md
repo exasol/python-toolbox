@@ -34,17 +34,18 @@ This release fixes vulnerabilities by updating dependencies:
 
 ### `main`
 
-* Updated dependency `coverage:7.17.0` to `7.17.3`
+* Updated dependency `coverage:7.17.0` to `7.18.0`
 * Updated dependency `cyclonedx-bom:7.5.0` to `7.6.0`
 * Updated dependency `mypy:2.4.0` to `2.4.1`
-* Updated dependency `pydantic:2.14.1` to `2.14.3`
-* Updated dependency `pylint:4.1.3` to `4.1.4`
+* Updated dependency `pydantic:2.14.1` to `2.14.4`
+* Updated dependency `pylint:4.1.3` to `4.1.5`
 * Updated dependency `pysonar:1.10.0.5888` to `1.11.0.6012`
 * Updated dependency `pytest:9.1.1` to `9.2.0`
 * Updated dependency `sphinx-design:0.7.0` to `0.8.0`
-* Updated dependency `typer:0.27.3` to `0.29.1`
-* Updated dependency `zizmor:1.31.1` to `1.32.0`
+* Updated dependency `sphinx-toolbox:4.3.1` to `4.4.0`
+* Updated dependency `typer:0.27.3` to `0.29.3`
+* Updated dependency `zizmor:1.31.1` to `1.33.1`
 
 ### `dev`
 
-* Updated dependency `types-pyyaml:6.0.12.20260906` to `6.0.12.20261113`
+* Updated dependency `types-pyyaml:6.0.12.20260906` to `6.0.12.20261122`
