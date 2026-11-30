@@ -9,7 +9,7 @@
   "author_email": "opensource@exasol.com",
   "project_short_tag": "",
   "python_version_min": "3.11.5",
-  "exasol_toolbox_version_range": ">=12.0.0,<13",
+  "exasol_toolbox_version_range": ">=13.0.0,<14",
   "license_year": "{% now 'utc', '%Y' %}",
   "__repo_name_slug": "{{cookiecutter.package_name}}",
   "__package_name_slug": "{{cookiecutter.package_name}}",
