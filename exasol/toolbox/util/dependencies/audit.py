@@ -278,7 +278,16 @@ class Vulnerabilities(BaseModel):
 
     @property
     def security_issue_dict(self) -> list[PipAuditEntry]:
-        """Return pip-audit-compatible entries for `tbx security cve convert`."""
+        """
+        Return pip-audit-compatible entries.
+
+        This was originally the input for `tbx security cve convert`, which has
+        been removed in https://github.com/exasol/python-toolbox/issues/987.
+        This is still used in `nox -s dependency:audit`. In this tracking issue, we
+        will consider whether it should be updated to align with
+        `vulnerabilities:update` or if it can be removed:
+            https://github.com/exasol/python-toolbox/issues/1013
+        """
         return [
             vulnerability.security_issue_entry for vulnerability in self.vulnerabilities
         ]
