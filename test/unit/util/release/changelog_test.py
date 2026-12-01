@@ -111,7 +111,7 @@ def expected_changes(
     return changes
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture
 def changelog(tmp_path) -> Changelog:
     changes_path = tmp_path / "doc/changes"
     changes_path.mkdir(parents=True)
@@ -122,17 +122,17 @@ def changelog(tmp_path) -> Changelog:
     )
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture
 def changelog_md(changelog):
     changelog.changelog.write_text(SampleContent.old_changelog)
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture
 def unreleased_md(changelog):
     changelog.unreleased.write_text(SampleContent.unreleased)
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture
 def unreleased_with_security_issues(changelog) -> str:
     security = _markdown("""
     ## Security Issues
@@ -147,7 +147,7 @@ DependencyChanges = tuple[Mock | dict, Mock | dict] | None
 VulnerabilityChanges = tuple[Mock | dict, Mock | dict] | None
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture
 def dependency_changes(previous_dependencies, dependencies) -> DependencyChanges:
     return (previous_dependencies, dependencies)
 
@@ -179,17 +179,17 @@ def mock_changelog(
     return mock
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture
 def mock_no_dependencies(mock_changelog):
     mock_changelog()
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture
 def mock_dependencies(mock_changelog, dependency_changes):
     mock_changelog(dependencies=dependency_changes)
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture
 def vulnerability_changes(sample_vulnerability) -> VulnerabilityChanges:
     """
     Simulate resolved vulnerabilities.
@@ -200,19 +200,19 @@ def vulnerability_changes(sample_vulnerability) -> VulnerabilityChanges:
     return (previous, current)
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture
 def mock_vulnerabilties(mock_changelog, vulnerability_changes):
     mock_changelog(vulnerabilities=vulnerability_changes)
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture
 def mock_dependencies_and_vulnerabilties(
     mock_changelog, dependency_changes, vulnerability_changes
 ):
     mock_changelog(dependency_changes, vulnerability_changes)
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture
 def mock_new_dependencies(mock_changelog, dependencies):
     mock_changelog(
         dependencies=(Mock(side_effect=LatestTagNotFoundError), dependencies)
