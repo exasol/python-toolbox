@@ -236,11 +236,5 @@ class Filter(str, Enum):
     PassThrough = "pass-through"
 
 
-def format_jsonl(issue_url: str, issue: Issue) -> str:
-    issue_json = asdict(issue)
-    issue_json["issue_url"] = issue_url.strip()
-    return json.dumps(issue_json)
-
-
 if __name__ == "__main__":
     CLI()

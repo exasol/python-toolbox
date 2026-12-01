@@ -1,4 +1,3 @@
-import json
 import os
 import subprocess
 from contextlib import contextmanager
@@ -225,50 +224,6 @@ class TestConvertMavenInput:
     def test_with_empty_input():
         actual = set(security.from_maven("{}"))
         assert len(actual) == 0
-
-
-def test_format_jsonl():
-    issue = security.Issue(
-        coordinates="coordinates",
-        cve="cve",
-        cwe="cwe",
-        description="description",
-        references=(),
-    )
-    expected = json.dumps(
-        {
-            "cve": "cve",
-            "cwe": "cwe",
-            "description": "description",
-            "coordinates": "coordinates",
-            "references": [],
-            "issue_url": "my_issue_url",
-        }
-    )
-    actual = security.format_jsonl("my_issue_url", issue)
-    assert actual == expected
-
-
-def test_format_jsonl_removes_newline():
-    issue = security.Issue(
-        coordinates="coordinates",
-        cve="cve",
-        cwe="cwe",
-        description="description",
-        references=(),
-    )
-    expected = json.dumps(
-        {
-            "cve": "cve",
-            "cwe": "cwe",
-            "description": "description",
-            "coordinates": "coordinates",
-            "references": [],
-            "issue_url": "my_issue_url",
-        }
-    )
-    actual = security.format_jsonl("my_issue_url\n", issue)
-    assert actual == expected
 
 
 @pytest.mark.parametrize(
