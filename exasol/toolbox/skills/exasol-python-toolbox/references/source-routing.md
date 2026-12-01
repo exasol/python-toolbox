@@ -55,7 +55,6 @@ Do not add new functions under `exasol/toolbox/tools/`. Put reusable code in
 
 - `exasol/toolbox/tools/issue.py`: issue template CLI.
 - `exasol/toolbox/tools/replace_version.py`: version replacement helpers.
-- `exasol/toolbox/tools/security.py`: security issue conversion and creation.
 - `exasol/toolbox/tools/tbx.py`: CLI root.
 - `exasol/toolbox/tools/template.py`: template list, show, diff, install, and
   update helpers.
