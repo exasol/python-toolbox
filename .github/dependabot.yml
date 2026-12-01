@@ -7,9 +7,14 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 4
     cooldown:
       default-days: 7
+    open-pull-requests-limit: 1
+    groups:
+      all-github-actions:
+        applies-to: version-updates
+        patterns:
+          - "*"
 
   # Maintain dependencies for poetry
   - package-ecosystem: "pip"

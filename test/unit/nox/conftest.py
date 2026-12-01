@@ -53,4 +53,4 @@ def nox_session_runner(tmp_path, nox_session_runner_posargs):
 def nox_session(nox_session_runner):
     # Extracted from nox testing
     nox_session_runner.venv = make_fake_env(bin_paths=["/no/bin/for/you"])
-    yield Session(nox_session_runner)
+    return Session(nox_session_runner)

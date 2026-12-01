@@ -51,7 +51,7 @@ def poetry_version():
             stderr="",
         )
 
-    yield set_poetry_version
+    return set_poetry_version
 
 
 @pytest.mark.parametrize(
