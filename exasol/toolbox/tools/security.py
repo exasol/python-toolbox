@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import json
-import re
-import subprocess  # nosec: B404 - risk of subprocess is accepted
 import sys
 from collections.abc import (
     Generator,
@@ -44,46 +42,6 @@ def _issues_as_json_str(issues):
     for issue in issues:
         issue = asdict(issue)
         yield json.dumps(issue)
-
-
-def gh_security_issues() -> Generator[tuple[str, str]]:
-    """
-    Yields issue-id, cve-id pairs for all (closed, open) issues associated with CVEs
-
-    Return:
-        A generator which yields tuples of (id,title).
-
-    Raises:
-        subprocess.CalledProcessError: If the underlying command fails.
-    """
-    # fmt: off
-    command = [
-        "gh", "issue", "list",
-        "--label", "security",
-        "--search", "CVE",
-        "--json", "id,title",
-        "--limit", "1000",
-    ]
-    # fmt: on
-    try:
-        result = subprocess.run(
-            command, check=True, capture_output=True
-        )  # nosec: B603 - fixed gh CLI command is constructed internally
-    except FileNotFoundError as ex:
-        msg = "Command 'gh' not found. Please make sure you have installed the github cli."
-        raise FileNotFoundError(msg) from ex
-    except subprocess.CalledProcessError as ex:
-        stderr(f"{ex}")
-        raise ex
-
-    cve_pattern = re.compile(r"CVE-\d{4}-\d{4,7}")
-    issues = json.loads(result.stdout.decode("utf-8"))
-    issues = (
-        (issue["id"], cve_pattern.search(issue["title"]).group())  # type: ignore
-        for issue in issues
-        if cve_pattern.search(issue["title"])
-    )
-    return issues
 
 
 def identify_pypi_references(references: list[str]) -> tuple[list[str], list[str]]:
