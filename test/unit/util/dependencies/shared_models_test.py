@@ -75,13 +75,11 @@ class TestPoetryFilesFromLatestTag:
 
     @staticmethod
     def test_raises_exception_when_latest_tag_not_found():
-        with pytest.raises(LatestTagNotFoundError):
-            with mock.patch.object(
-                Git,
-                "get_latest_tag",
-                side_effect=CalledProcessError(
-                    cmd="Mocked subprocess error", returncode=1
-                ),
-            ):
+        with mock.patch.object(
+            Git,
+            "get_latest_tag",
+            side_effect=CalledProcessError(cmd="Mocked subprocess error", returncode=1),
+        ):
+            with pytest.raises(LatestTagNotFoundError):
                 with poetry_files_from_latest_tag(root_path=PROJECT_CONFIG.root_path):
                     pass
