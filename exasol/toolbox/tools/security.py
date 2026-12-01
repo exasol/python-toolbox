@@ -86,22 +86,6 @@ def gh_security_issues() -> Generator[tuple[str, str]]:
     return issues
 
 
-def from_maven(report: str) -> Iterable[Issue]:
-    # Note: Consider adding warnings if there is the same cve with multiple coordinates
-    report = json.loads(report)
-    dependencies = report.get("vulnerable", {})  # type: ignore
-    for dependency_name, dependency in dependencies.items():  # type: ignore
-        for v in dependency["vulnerabilities"]:  # type: ignore
-            references = [v["reference"]] + v["externalReferences"]
-            yield Issue(
-                cve=v["cve"],
-                cwe=v["cwe"],
-                description=v["description"],
-                coordinates=dependency_name,
-                references=tuple(references),
-            )
-
-
 def identify_pypi_references(references: list[str]) -> tuple[list[str], list[str]]:
     # This import must be inside a function scope to prevent errors for
     # non-Python projects.

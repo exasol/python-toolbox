@@ -159,18 +159,6 @@ class TestGhSecurityIssues:
         assert actual == expected
 
 
-class TestConvertMavenInput:
-    @staticmethod
-    def test_with_filled_input(sample_maven_vulnerabilities):
-        actual = set(security.from_maven(sample_maven_vulnerabilities.report_json))
-        assert actual == sample_maven_vulnerabilities.issues
-
-    @staticmethod
-    def test_with_empty_input():
-        actual = set(security.from_maven("{}"))
-        assert len(actual) == 0
-
-
 @pytest.mark.parametrize(
     "reference, expected",
     [
