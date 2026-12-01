@@ -224,7 +224,7 @@ class TestConvertMavenInput:
     @staticmethod
     def test_with_empty_input():
         actual = set(security.from_maven("{}"))
-        assert len(actual) == 0
+        assert actual == set()
 
 
 def test_format_jsonl():
