@@ -224,8 +224,6 @@ def create_security_issue(issue: Issue, project: str | None = None) -> tuple[str
 
 
 CLI = typer.Typer()
-CVE_CLI = typer.Typer()
-CLI.add_typer(CVE_CLI, name="cve", help="Work with CVE's")
 
 
 class Format(str, Enum):
@@ -233,103 +231,9 @@ class Format(str, Enum):
     PipAudit = "pip-audit"
 
 
-# pylint: disable=redefined-builtin
-@CVE_CLI.command(name="convert")
-def convert(
-    format: Format = typer.Argument(..., help="input format to be converted."),
-    input_file: typer.FileText = typer.Argument(
-        default="-", mode="r", help="input file which shall be converted"
-    ),
-) -> None:
-    """
-    Convert a language or tool specific security report into a list of cve's in the jsonl format
-
-    Output:
-    { "cve": "<cve-id>", "cwe": "<cwe-id>", "description": "<multiline string>", "coordinates": "<string>", "references": ["<url>", "<url>", ...] }
-    """
-
-    def _maven(infile):
-        issues = from_maven(infile.read())
-        for issue in _issues_as_json_str(issues):
-            stdout(issue)
-        raise typer.Exit(code=0)
-
-    def _pip_audit(infile):
-        issues = from_pip_audit(infile.read())
-        for issue in _issues_as_json_str(issues):
-            stdout(issue)
-        raise typer.Exit(code=0)
-
-    actions = {Format.Maven: _maven, Format.PipAudit: _pip_audit}
-    action = actions[format]
-    action(input_file)
-
-
 class Filter(str, Enum):
     GitHubIssues = "github-issues"
     PassThrough = "pass-through"
-
-
-# pylint: disable=redefined-builtin
-@CVE_CLI.command(name="filter")
-def filter(
-    type: Filter = typer.Argument(help="filter type to apply"),
-    input_file: typer.FileText = typer.Argument(
-        default="-", mode="r", help="file containing cve's in the jsonl format"
-    ),
-) -> None:
-    """
-    Filter specific CVE's from the input
-
-
-    Input:
-    { "cve": "<cve-id>", "cwe": "<cwe-id>", "description": "<multiline string>", "coordinates": "<string>", "references": ["<url>", "<url>", ...] }
-    """
-
-    def _github(infile):
-        to_be_filtered = {cve for _, cve in gh_security_issues()}
-        stderr("Filtering:")
-        for issue in to_be_filtered:
-            stderr(f"{issue}")
-        filtered_issues = [
-            issue for issue in _issues(infile) if issue.cve not in to_be_filtered
-        ]
-        for issue in _issues_as_json_str(filtered_issues):
-            stdout(issue)
-        raise typer.Exit(code=0)
-
-    def _pass_through(infile):
-        for line in infile:
-            stdout(line)
-        raise typer.Exit(code=0)
-
-    actions = {Filter.GitHubIssues: _github, Filter.PassThrough: _pass_through}
-    action = actions[type]
-    action(input_file)
-
-
-@CVE_CLI.command(name="create")
-def create(
-    input_file: typer.FileText = typer.Argument(
-        default="-", mode="r", help="file of cve's in the jsonl format"
-    ),
-    project: str = typer.Option(
-        default="", help="Project the created ticket shall be associated with."
-    ),
-) -> None:
-    """
-    Create GitHub issues for CVE's
-
-    Input:
-    { "cve": "<cve-id>", "cwe": "<cwe-id>", "description": "<multiline string>", "coordinates": "<string>", "references": ["<url>", "<url>", ...] }
-
-    Output:
-    Links to the created issue(s)
-    """
-    for issue in _issues(input_file):
-        std_err, issue_url = create_security_issue(issue, project)
-        stderr(std_err)
-        stdout(format_jsonl(issue_url, issue))
 
 
 def format_jsonl(issue_url: str, issue: Issue) -> str:

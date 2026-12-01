@@ -14,35 +14,6 @@ def set_venv_env(monkeypatch, test_path: Path) -> None:
     monkeypatch.setenv("PYTHONPATH", os.pathsep.join(site.getsitepackages()))
 
 
-def test_security_issues_works(tmp_path, monkeypatch):
-    """
-    To ensure that the `tbx security cve` CLI commands work for Java and
-    other non-Python projects, this test was created which:
-      - builds a wheel of the python-toolbox
-      - installs the wheel in a temporary directory
-      - executes `tbx security cve -- help` to ensure that no errors occur
-
-    This issue primarily arises when one of the modules in `tools` imports something
-    from `noxconfig`, which is used in the Python projects using the toolbox, but it
-    is not needed nor used in the non-Python projects.
-    """
-    build_output = subprocess.run(["poetry", "build", "--output", tmp_path])
-    assert build_output.returncode == 0
-
-    venv_output = subprocess.run(["python", "-m", "venv", "venv"], cwd=tmp_path)
-    assert venv_output.returncode == 0
-
-    set_venv_env(monkeypatch, tmp_path)
-    wheel = min(tmp_path.glob("exasol_toolbox-*.whl"))
-    pip_output = subprocess.run(
-        ["pip", "install", "--no-deps", str(wheel)], cwd=tmp_path
-    )
-    assert pip_output.returncode == 0
-
-    tbx_output = subprocess.run(["tbx", "security", "cve", "--help"], cwd=tmp_path)
-    assert tbx_output.returncode == 0
-
-
 def test_security_issues_fails_when_imports_noxconfig(tmp_path, monkeypatch):
     """
     Reproduces the failure mode where a toolbox runtime module imports
