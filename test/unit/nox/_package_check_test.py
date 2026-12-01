@@ -42,11 +42,11 @@ class TestDistributionCheck:
         package_readme.open(mode="a").write(not_closed_link_error)
 
         # use of the folder with errors in the nox -s package:check function
-        with pytest.raises(CommandFailed) as e:
-            with patch(
-                "exasol.toolbox.nox._package.PROJECT_CONFIG",
-                new=test_project_config_factory(),
-            ):
+        with patch(
+            "exasol.toolbox.nox._package.PROJECT_CONFIG",
+            new=test_project_config_factory(),
+        ):
+            with pytest.raises(CommandFailed) as e:
                 package_check(nox_session)
         # verify broken with non-zero exit status
         assert str(e.value) == "Returned code 1"
