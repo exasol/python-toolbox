@@ -43,17 +43,3 @@ def empty_path():
 def test_identify_pypi_references(reference: str, expected):
     actual = security.identify_pypi_references([reference])
     assert actual == expected
-
-
-class TestFromPipAudit:
-    @staticmethod
-    def test_no_vulnerability_returns_empty_list():
-        actual = set(security.from_pip_audit("{}"))
-        assert actual == set()
-
-    @staticmethod
-    def test_convert_vulnerability_to_issue(sample_vulnerability):
-        actual = next(
-            security.from_pip_audit(sample_vulnerability.nox_dependencies_audit)
-        )
-        assert actual == sample_vulnerability.security_issue

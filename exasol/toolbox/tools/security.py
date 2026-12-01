@@ -6,7 +6,6 @@ import json
 import sys
 from collections.abc import (
     Generator,
-    Iterable,
 )
 from dataclasses import (
     asdict,
@@ -57,56 +56,6 @@ def identify_pypi_references(references: list[str]) -> tuple[list[str], list[str
         refs[VulnerabilitySource.CVE],
         refs[VulnerabilitySource.CWE],
     )
-
-
-def from_pip_audit(report: str) -> Iterable[Issue]:
-    """
-    Transforms the JSON output from `nox -s dependency:audit` into an iterable of
-    `security.Issue` objects.
-
-    This does not gracefully handle scenarios where:
-     - a CVE is not initially associated with the vulnerability; however, the assumption
-     is that such vulnerabilities will later be associated with a CVE.
-     - the same vulnerability ID (CVE, PYSEC, GHSA, etc.) is present across
-     multiple coordinates.
-
-    Input as string:
-        [
-          {
-            "name": "jinja2",
-            "version": "3.1.5",
-            "refs": [
-              "GHSA-cpwx-vrp4-4pq7",
-              "CVE-2025-27516"
-            ],
-            "description": "An oversight ..."
-            "coordinates": "jinja2:3.1.5",
-            "references": [
-              "https://github.com/advisories/GHSA-cpwx-vrp4-4pq7",
-              "https://nvd.nist.gov/vuln/detail/CVE-2025-27516"
-            ]
-          }
-        ]
-
-
-    Args:
-        report:
-            the JSON output of `nox -s dependency:audit` provided as a str
-    """
-    vulnerabilities = json.loads(report)
-
-    for vulnerability in vulnerabilities:
-        cves, cwes = identify_pypi_references(
-            references=vulnerability["refs"],
-        )
-        if cves:
-            yield Issue(
-                cve=min(cves),
-                cwe="None" if not cwes else ", ".join(cwes),
-                description=vulnerability["description"],
-                coordinates=vulnerability["coordinates"],
-                references=tuple(vulnerability["references"]),
-            )
 
 
 CLI = typer.Typer()
