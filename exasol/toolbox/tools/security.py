@@ -151,10 +151,6 @@ def from_pip_audit(report: str) -> Iterable[Issue]:
             )
 
 
-def security_issue_title(issue: Issue) -> str:
-    return f"{issue.cve}: {issue.coordinates}"
-
-
 CLI = typer.Typer()
 
 if __name__ == "__main__":

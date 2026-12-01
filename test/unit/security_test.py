@@ -18,25 +18,6 @@ def empty_path():
 
 
 class TestCreateSecurityIssue:
-    @pytest.mark.parametrize(
-        "expected,issue",
-        [
-            (
-                "CVE-2023-39410: pkg:maven/fr.turri/aXMLRPC@1.13.0",
-                security.Issue(
-                    cve="CVE-2023-39410",
-                    cwe="None",
-                    description="None",
-                    coordinates="pkg:maven/fr.turri/aXMLRPC@1.13.0",
-                    references=tuple(),
-                ),
-            )
-        ],
-    )
-    def test_security_issue_title_template(self, expected, issue):
-        actual = security.security_issue_title(issue)
-        assert actual == expected
-
     def test_gh_cli_is_not_available(self):
         with empty_path():
             with pytest.raises(FileNotFoundError) as exec_info:
