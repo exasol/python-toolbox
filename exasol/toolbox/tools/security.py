@@ -14,7 +14,6 @@ from dataclasses import (
     asdict,
     dataclass,
 )
-from enum import Enum
 from functools import partial
 from inspect import cleandoc
 
@@ -195,46 +194,7 @@ def security_issue_body(issue: Issue) -> str:
     )
 
 
-def create_security_issue(issue: Issue, project: str | None = None) -> tuple[str, str]:
-    # fmt: off
-    command = [
-        "gh", "issue", "create",
-        "--label", "security",
-        "--title", security_issue_title(issue),
-        "--body", security_issue_body(issue),
-    ]
-    if project:
-        command.extend(['--project', project])
-    # fmt: on
-    try:
-        result = subprocess.run(
-            command, check=True, capture_output=True
-        )  # nosec: B603 - fixed gh CLI command is constructed internally
-    except FileNotFoundError as ex:
-        msg = "Command 'gh' not found. Please make sure you have installed the github cli."
-        raise FileNotFoundError(msg) from ex
-    except subprocess.CalledProcessError as ex:
-        stderr(f"{ex}")
-        raise ex
-
-    std_err = result.stderr.decode("utf-8")
-    std_out = result.stdout.decode("utf-8")
-
-    return std_err, std_out
-
-
 CLI = typer.Typer()
-
-
-class Format(str, Enum):
-    Maven = "maven"
-    PipAudit = "pip-audit"
-
-
-class Filter(str, Enum):
-    GitHubIssues = "github-issues"
-    PassThrough = "pass-through"
-
 
 if __name__ == "__main__":
     CLI()

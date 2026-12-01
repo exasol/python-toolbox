@@ -119,29 +119,6 @@ class TestCreateSecurityIssue:
         )
         assert actual == expected
 
-    @mock.patch("subprocess.run")
-    def test_query_gh_security_issues(self, run_mock):
-        result = mock.MagicMock(subprocess.CompletedProcess)
-        result.returncode = 0
-        result.stdout = b"https://github.com/exasol/some-project/issues/16"
-        result.stderr = b"Creating Issue"
-        run_mock.return_value = result
-
-        issues = security.Issue(
-            cve="CVE-2023-39410",
-            cwe="None",
-            description="None",
-            coordinates="pkg:maven/fr.turri/aXMLRPC@1.13.0",
-            references=tuple(),
-        )
-
-        expected = (
-            "Creating Issue",
-            "https://github.com/exasol/some-project/issues/16",
-        )
-        actual = security.create_security_issue(issues)
-        assert actual == expected
-
 
 class TestGhSecurityIssues:
     def test_gh_cli_is_not_available(self):
