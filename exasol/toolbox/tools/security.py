@@ -15,7 +15,6 @@ from dataclasses import (
     dataclass,
 )
 from functools import partial
-from inspect import cleandoc
 
 import typer
 
@@ -170,28 +169,6 @@ def from_pip_audit(report: str) -> Iterable[Issue]:
 
 def security_issue_title(issue: Issue) -> str:
     return f"{issue.cve}: {issue.coordinates}"
-
-
-def security_issue_body(issue: Issue) -> str:
-    def as_markdown_listing(elements: Iterable[str]):
-        return "\n".join(f"- {element}" for element in elements)
-
-    body = cleandoc("""
-        ## Summary
-        {description}
-
-        CVE: {cve}
-        CWE: {cwe}
-
-        ## References
-        {references}
-        """)
-    return body.format(
-        cve=issue.cve,
-        cwe=issue.cwe,
-        description=issue.description,
-        references=as_markdown_listing(issue.references),
-    )
 
 
 CLI = typer.Typer()

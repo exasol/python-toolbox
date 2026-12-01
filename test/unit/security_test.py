@@ -1,7 +1,6 @@
 import os
 import subprocess
 from contextlib import contextmanager
-from inspect import cleandoc
 from unittest import mock
 
 import pytest
@@ -36,37 +35,6 @@ class TestCreateSecurityIssue:
     )
     def test_security_issue_title_template(self, expected, issue):
         actual = security.security_issue_title(issue)
-        assert actual == expected
-
-    @pytest.mark.parametrize(
-        "expected,issue",
-        [
-            (
-                cleandoc("""
-                    ## Summary
-                    Random Multiline
-                    Description
-                    ;)
-
-                    CVE: CVE-2023-39410
-                    CWE: CWE-XYZ
-
-                    ## References
-                    - https://www.example.com
-                    - https://www.foobar.com
-                    """),
-                security.Issue(
-                    cve="CVE-2023-39410",
-                    cwe="CWE-XYZ",
-                    description="Random Multiline\nDescription\n;)",
-                    coordinates="pkg:maven/fr.turri/aXMLRPC@1.13.0",
-                    references=("https://www.example.com", "https://www.foobar.com"),
-                ),
-            )
-        ],
-    )
-    def test_security_issue_body_template(self, expected, issue):
-        actual = security.security_issue_body(issue)
         assert actual == expected
 
     def test_gh_cli_is_not_available(self):
