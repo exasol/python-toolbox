@@ -278,7 +278,13 @@ class Vulnerabilities(BaseModel):
 
     @property
     def security_issue_dict(self) -> list[PipAuditEntry]:
-        """Return pip-audit-compatible entries for `tbx security cve convert`."""
+        """
+        Return pip-audit-compatible entries.
+
+        These were originally the input for `tbx security cve convert`, which has
+        been removed. The format is kept as the output of `nox -s dependency:audit`,
+        and a better output could be considered.
+        """
         return [
             vulnerability.security_issue_entry for vulnerability in self.vulnerabilities
         ]
