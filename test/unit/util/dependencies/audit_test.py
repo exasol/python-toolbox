@@ -4,10 +4,7 @@ from inspect import cleandoc
 from pathlib import Path
 from subprocess import CompletedProcess
 from unittest import mock
-from unittest.mock import (
-    MagicMock,
-    Mock,
-)
+from unittest.mock import Mock
 
 import pytest
 
@@ -245,18 +242,12 @@ class TestAuditPoetryFiles:
     @staticmethod
     @mock.patch("subprocess.run")
     def test_poetry_export_fails(mock_run):
-        result = MagicMock(CompletedProcess)
-        result.returncode = 1
-        result.stdout = ""
-        result.stderr = (
-            "pyproject.toml changed significantly since poetry.lock "
-            "was last generated. Run `poetry lock` to fix the lock file.\n"
-        )
-        mock_run.return_value = result
+        error_message = "Run poetry.lock to fix the lock file"
+        mock_run.return_value = completed_process(returncode=1, stderr=error_message)
 
         with pytest.raises(PoetryException) as e:
             audit_poetry_files(working_directory=Path())
-        assert e.value.stderr == result.stderr
+        assert e.value.stderr == error_message
 
     @staticmethod
     @mock.patch("subprocess.run")
