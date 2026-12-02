@@ -175,6 +175,7 @@ def export_dependencies_to_file(output_file: Path, working_directory: Path) -> N
     all dependencies defined in groups, like dev dependencies, and all optional
     dependencies. We keep hashes so `pip-audit` can skip pip-based resolution.
     """
+
     def run_str(command: str):
         args = command.split()
         run(*args)
@@ -187,7 +188,11 @@ def export_dependencies_to_file(output_file: Path, working_directory: Path) -> N
             cwd=working_directory,
         )  # nosec: B603 - allow fixed poetry usage
         if output.returncode != 0:
-            raise PoetryException.from_subprocess(output, command, cwd=working_directory)
+            raise PoetryException.from_subprocess(
+                output,
+                list(command),
+                cwd=working_directory,
+            )
 
     run_str("poetry self add poetry-plugin-export")
     run(

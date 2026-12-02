@@ -4,7 +4,10 @@ from inspect import cleandoc
 from pathlib import Path
 from subprocess import CompletedProcess
 from unittest import mock
-from unittest.mock import MagicMock, Mock
+from unittest.mock import (
+    MagicMock,
+    Mock,
+)
 
 import pytest
 

@@ -26,7 +26,6 @@ from exasol.toolbox.util.version import (
 )
 from noxconfig import PROJECT_CONFIG
 
-
 # The relevant nox session will be removed in:
 # https://github.com/exasol/python-toolbox/issues/1013
 DEPENDENCY_AUDIT_DEPRECATION_DATE = "2026-12-23"
