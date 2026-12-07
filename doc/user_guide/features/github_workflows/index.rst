@@ -58,13 +58,13 @@ Maintained by the PTB
      - Description
    * - ``build-and-publish.yml``
      - Workflow call
-     - Packages the distribution and publishes it to PyPI, and creates a GitHub release
-       that includes an SPDX SBOM v2.
+     - Builds and uploads the package distributions and SPDX SBOM v2 for the release.
 
    * - ``cd.yml``
      - Push with new tag
-     - Manages continuous delivery by creating and uploading build artifacts and
-       documentation. See :ref:`cd_yml` for a graph of workflow calls.
+     - Coordinates release artifact building, direct PyPI Trusted Publishing,
+       GitHub Release creation, documentation, and project release extensions.
+       See :ref:`cd_yml` for a graph of workflow calls.
    * - ``check-release-tag.yml``
      - Workflow call
      - Verifies that the release tag matches the project's internal versioning.
@@ -167,7 +167,7 @@ and is maintained by the PTB and what is project-specific.
    * - ``cd-extension.yml``
      - Workflow call
      - This extends the ``cd.yml``. Use it to add project-specific release steps.
-       Runs after ``build-and-publish.yml`` workflow has finished successfully.
+       Runs after the PyPI publication and GitHub Release have succeeded.
    * - ``merge-gate-extension.yml``
      - Workflow call
      - This extends the ``merge-gate.yml`` and the ``needs`` criteria of the job
@@ -278,14 +278,13 @@ to main. This starts the release process by activating the ``cd.yml`` workflow.
     :name: release-diagram
 
     graph TD
-        %% Workflow Triggers (Solid Lines)
         cd[cd.yml] --> check-release-tag[check-release-tag.yml]
-        cd --> cd-extension[cd-extension.yml]
-
-        %% Dependencies / Waiting (Dotted Lines)
-        check-release-tag -.->|needs| build-and-publish[build-and-publish.yml]
-        build-and-publish -.->|needs| cd-extension[cd-extension.yml]
-        build-and-publish -.->|needs| gh-pages[gh-pages.yml]
+        check-release-tag -.->|needs| build-artifacts[build-and-publish.yml]
+        build-artifacts -.->|artifact| publish-pypi[Publish to PyPI]
+        publish-pypi -.->|needs| github-release[Create GitHub Release]
+        build-artifacts -.->|artifact| github-release
+        github-release -.->|needs| cd-extension[cd-extension.yml]
+        github-release -.->|needs| gh-pages[gh-pages.yml]
 
 .. _automated_activities:
 

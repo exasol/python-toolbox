@@ -52,7 +52,7 @@ For example, ``slow-checks.yml`` can define its reusable workflow header like th
    on:
      workflow_call:
        secrets:
-         PYPI_TOKEN:
+         PRIVATE_TOKEN:
            required: true
          SONAR_TOKEN:
            required: true

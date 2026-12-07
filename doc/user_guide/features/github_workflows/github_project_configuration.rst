@@ -44,12 +44,29 @@ inherited from the enclosing GitHub *Organization*. As soon as a secret is
 accessible to your project, your GitHub workflows can use it and probably will
 map it to *environment variables* that are used by your CI/CD automation.
 
-* **PYPI_TOKEN**: This secret is required to publish your project on the
-  `Python Package Index <pypi_>`_ (PyPi). Most projects will use the
-  org-secret.
 * **SONAR_TOKEN**: See :ref:`Sonar Configuration <sonar_configuration>`.
   If your repository uses a different secret name, override
   :py:attr:`exasol.toolbox.config.BaseConfig.sonar_token_name` in your project
   configuration.
+
+PyPI Trusted Publishing
+-----------------------
+
+Before using the generated release workflow, each project maintainer must
+register a Trusted Publisher for the project's package on `PyPI <pypi_>`_:
+
+* Publisher: GitHub Actions.
+* Repository owner and name: the consuming project's GitHub identity.
+* Workflow filename: ``.github/workflows/cd.yml``.
+* GitHub environment: ``pypi``.
+
+Create or configure the ``pypi`` environment in the repository under
+:code:`Settings/Environments`. Add deployment restrictions or required reviewers
+there if appropriate for your release process. The environment name must match the
+one configured for the PyPI Trusted Publisher.
+
+This is a manual, per-project prerequisite. Complete the registration before
+releasing with the generated workflow. Once registered, PyPI publishing uses
+Trusted Publishing and does not need a PyPI API token.
 
 .. _pypi: https://pypi.org/
