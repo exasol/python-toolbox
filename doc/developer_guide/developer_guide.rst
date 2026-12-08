@@ -32,6 +32,6 @@ For doing so:
   .. code-block:: python
 
       session.warn(
-          f'Warning: Nox session "{session.name}" is deprecated "
+          f'Warning: Nox session "{session.name}" is deprecated '
           f"and will be removed on {FEATURE_DEPRECATION_DATE}."
       )
