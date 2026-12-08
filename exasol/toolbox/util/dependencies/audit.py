@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import subprocess  # nosec: B404 - risk of subprocess is accepted
 import tempfile
 from dataclasses import dataclass
@@ -21,6 +22,8 @@ from exasol.toolbox.util.dependencies.shared_models import (
     Package,
     poetry_files_from_latest_tag,
 )
+
+LOG = logging.getLogger(__name__)
 
 PIP_AUDIT_VULNERABILITY_PATTERN = (
     r"(?m)^Found \d+ known vulnerabilit(?:y|ies) in \d+ package(?:s)?$"
@@ -175,6 +178,7 @@ def export_dependencies_to_file(output_file: Path, working_directory: Path) -> N
     all dependencies defined in groups, like dev dependencies, and all optional
     dependencies. We keep hashes so `pip-audit` can skip pip-based resolution.
     """
+
     command = [
         "poetry",
         "export",
@@ -184,14 +188,29 @@ def export_dependencies_to_file(output_file: Path, working_directory: Path) -> N
         "-o",
         str(output_file),
     ]
-    output = subprocess.run(
+    result = subprocess.run(
         command,
         capture_output=True,
         text=True,
         cwd=working_directory,
     )  # nosec: B603 - allow fixed poetry usage
-    if output.returncode != 0:
-        raise PoetryException.from_subprocess(output, command, cwd=working_directory)
+    if result.returncode == 0:
+        return
+
+    if result.stderr.startswith("The requested command export does not exist"):
+        hint = cleandoc("""
+            To make poetry-plugin-export available on your system, please run
+            the following command outside of a poetry project:
+
+               poetry self add poetry-plugin-export
+               poetry self install
+            """)
+        LOG.warning("\n%s\n", hint)
+    raise PoetryException.from_subprocess(
+        result,
+        command,
+        cwd=working_directory,
+    )
 
 
 def audit_poetry_files(working_directory: Path) -> str:

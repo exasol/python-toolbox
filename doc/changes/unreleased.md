@@ -8,6 +8,9 @@ no longer supports it (see exasol/project-keeper#808). This is a breaking change
 * Removed the GitHub action `security-issues`
 * Removed the CLI commands `tbx security`command group
 
+## Bugfixes
+
+* #1014: Fixed reporting of fixed vulnerabilities in nox session `release:prepare`
 
 ## Refactoring
 

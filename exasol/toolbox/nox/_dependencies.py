@@ -26,6 +26,10 @@ from exasol.toolbox.util.version import (
 )
 from noxconfig import PROJECT_CONFIG
 
+# The relevant nox session will be removed in:
+# https://github.com/exasol/python-toolbox/issues/1013
+DEPENDENCY_AUDIT_DEPRECATION_DATE = "2026-12-23"
+
 
 def _format_update_vulnerabilities_message(was_updated: bool, report_json: str) -> str:
     if not was_updated:
@@ -58,6 +62,10 @@ def audit(session: Session) -> None:
 
     security_issue_dict = vulnerabilities.security_issue_dict
     print(json.dumps(security_issue_dict, indent=2))
+    session.warn(
+        f'Warning: Nox session "{session.name}" is deprecated and will be removed on '
+        f"{DEPENDENCY_AUDIT_DEPRECATION_DATE}."
+    )
 
 
 @nox.session(name="vulnerabilities:update", python=False)
