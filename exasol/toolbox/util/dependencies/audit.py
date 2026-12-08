@@ -336,11 +336,3 @@ def get_vulnerabilities(working_directory: Path) -> list[Vulnerability]:
 def get_vulnerabilities_from_latest_tag(root_path: Path) -> list[Vulnerability]:
     with poetry_files_from_latest_tag(root_path=root_path) as tmp_dir:
         return get_vulnerabilities(working_directory=tmp_dir)
-
-
-
-
-if __name__ == "__main__":
-    path = Path("/home/chku/tmp/TE")
-    file = path / "requirements.txt"
-    export_dependencies_to_file(file, working_directory=path)
