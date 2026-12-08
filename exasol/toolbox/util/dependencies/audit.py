@@ -203,6 +203,7 @@ def export_dependencies_to_file(output_file: Path, working_directory: Path) -> N
             the following command outside of a poetry project:
 
                poetry self add poetry-plugin-export
+               poetry self install
             """)
         LOG.warning("\n%s\n", hint)
     raise PoetryException.from_subprocess(
