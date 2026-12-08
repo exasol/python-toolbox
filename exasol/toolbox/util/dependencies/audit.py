@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import subprocess  # nosec: B404 - risk of subprocess is accepted
 import tempfile
 from dataclasses import dataclass
@@ -22,6 +23,8 @@ from exasol.toolbox.util.dependencies.shared_models import (
     poetry_files_from_latest_tag,
 )
 
+LOG = logging.getLogger(__name__)
+
 PIP_AUDIT_VULNERABILITY_PATTERN = (
     r"(?m)^Found \d+ known vulnerabilit(?:y|ies) in \d+ package(?:s)?$"
 )
@@ -37,6 +40,7 @@ class SubprocessException(Exception):
     returncode: int
     stdout: str
     stderr: str
+    hint: str
 
     @classmethod
     def from_subprocess(
@@ -45,8 +49,11 @@ class SubprocessException(Exception):
         command: list[str],
         cwd: Path,
         env: dict[str, str] | None = None,
+        hint: str = "",
     ) -> SubprocessException:
-        return cls(command, cwd, env or {}, proc.returncode, proc.stdout, proc.stderr)
+        return cls(
+            command, cwd, env or {}, proc.returncode, proc.stdout, proc.stderr, hint
+        )
 
 
 class PipAuditException(SubprocessException):
@@ -176,26 +183,7 @@ def export_dependencies_to_file(output_file: Path, working_directory: Path) -> N
     dependencies. We keep hashes so `pip-audit` can skip pip-based resolution.
     """
 
-    def run_str(command: str):
-        args = command.split()
-        run(*args)
-
-    def run(*command: str):
-        output = subprocess.run(
-            command,
-            capture_output=True,
-            text=True,
-            cwd=working_directory,
-        )  # nosec: B603 - allow fixed poetry usage
-        if output.returncode != 0:
-            raise PoetryException.from_subprocess(
-                output,
-                list(command),
-                cwd=working_directory,
-            )
-
-    run_str("poetry self add poetry-plugin-export")
-    run(
+    command = [
         "poetry",
         "export",
         "--format=requirements.txt",
@@ -203,6 +191,30 @@ def export_dependencies_to_file(output_file: Path, working_directory: Path) -> N
         "--all-extras",
         "-o",
         str(output_file),
+    ]
+    result = subprocess.run(
+        command,
+        capture_output=True,
+        text=True,
+        cwd=working_directory,
+    )  # nosec: B603 - allow fixed poetry usage
+    if result.returncode == 0:
+        return
+
+    hint = ""
+    if result.stderr.startswith("The requested command export does not exist"):
+        hint = cleandoc("""
+            To make poetry-plugin-export available on your system, please run
+            the following command outside of a poetry project:
+
+               poetry self add poetry-plugin-export
+            """)
+        LOG.warning("\n%s\n", hint)
+    raise PoetryException.from_subprocess(
+        result,
+        command,
+        cwd=working_directory,
+        hint="",
     )
 
 
@@ -328,3 +340,11 @@ def get_vulnerabilities(working_directory: Path) -> list[Vulnerability]:
 def get_vulnerabilities_from_latest_tag(root_path: Path) -> list[Vulnerability]:
     with poetry_files_from_latest_tag(root_path=root_path) as tmp_dir:
         return get_vulnerabilities(working_directory=tmp_dir)
+
+
+
+
+if __name__ == "__main__":
+    path = Path("/home/chku/tmp/TE")
+    file = path / "requirements.txt"
+    export_dependencies_to_file(file, working_directory=path)

@@ -47,7 +47,6 @@ def pip_audit_side_effect(stdout: str = "", stderr: str = ""):
         stderr=stderr,
     )
     return [
-        completed_process(),  # poetry self add plugin passes
         completed_process(),  # poetry export passes
         pip_audit_result,
     ]
@@ -221,20 +220,22 @@ class TestExportDependenciesToFile:
     def test_poetry_export_command_includes_disable_pip(mock_run, tmp_path):
         requirements_txt = tmp_path / "requirements.txt"
         mock_poetry_export = completed_process()
-        mock_run.side_effect = [mock_poetry_export, mock_poetry_export]
+        mock_run.side_effect = [mock_poetry_export]
 
         export_dependencies_to_file(
             output_file=requirements_txt, working_directory=tmp_path
         )
 
         assert mock_run.call_args.args[0] == (
-            "poetry",
-            "export",
-            "--format=requirements.txt",
-            "--all-groups",
-            "--all-extras",
-            "-o",
-            str(requirements_txt),
+            [
+                "poetry",
+                "export",
+                "--format=requirements.txt",
+                "--all-groups",
+                "--all-extras",
+                "-o",
+                str(requirements_txt),
+            ]
         )
 
 
@@ -261,7 +262,7 @@ class TestAuditPoetryFiles:
 
         result = audit_poetry_files(working_directory=Path())
         assert result == sample_vulnerability.pip_audit_json
-        assert mock_run.call_args_list[2].args[0] == [
+        assert mock_run.call_args_list[1].args[0] == [
             "pip-audit",
             "--disable-pip",
             "-r",
