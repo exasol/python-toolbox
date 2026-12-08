@@ -40,7 +40,6 @@ class SubprocessException(Exception):
     returncode: int
     stdout: str
     stderr: str
-    hint: str
 
     @classmethod
     def from_subprocess(
@@ -49,10 +48,9 @@ class SubprocessException(Exception):
         command: list[str],
         cwd: Path,
         env: dict[str, str] | None = None,
-        hint: str = "",
     ) -> SubprocessException:
         return cls(
-            command, cwd, env or {}, proc.returncode, proc.stdout, proc.stderr, hint
+            command, cwd, env or {}, proc.returncode, proc.stdout, proc.stderr
         )
 
 
@@ -201,7 +199,6 @@ def export_dependencies_to_file(output_file: Path, working_directory: Path) -> N
     if result.returncode == 0:
         return
 
-    hint = ""
     if result.stderr.startswith("The requested command export does not exist"):
         hint = cleandoc("""
             To make poetry-plugin-export available on your system, please run
@@ -214,7 +211,6 @@ def export_dependencies_to_file(output_file: Path, working_directory: Path) -> N
         result,
         command,
         cwd=working_directory,
-        hint="",
     )
 
 
