@@ -49,9 +49,7 @@ class SubprocessException(Exception):
         cwd: Path,
         env: dict[str, str] | None = None,
     ) -> SubprocessException:
-        return cls(
-            command, cwd, env or {}, proc.returncode, proc.stdout, proc.stderr
-        )
+        return cls(command, cwd, env or {}, proc.returncode, proc.stdout, proc.stderr)
 
 
 class PipAuditException(SubprocessException):
