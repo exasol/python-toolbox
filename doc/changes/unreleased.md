@@ -10,7 +10,7 @@ no longer supports it (see exasol/project-keeper#808). This is a breaking change
 
 ## Bugfixes
 
-* #1014: Fixed reporting fixed vulnerabilities in nox session `release:prepare`
+* #1014: Fixed reporting of fixed vulnerabilities in nox session `release:prepare`
 
 ## Refactoring
 
