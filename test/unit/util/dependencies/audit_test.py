@@ -18,6 +18,7 @@ from exasol.toolbox.util.dependencies.audit import (
     export_dependencies_to_file,
     get_vulnerabilities,
     get_vulnerabilities_from_latest_tag,
+    remove_duplicate_entries,
 )
 from noxconfig import PROJECT_CONFIG
 
@@ -378,3 +379,18 @@ class TestGetVulnerabilitiesFromLatestTag:
         # if successful, no errors & should be 1 due to mock
         assert isinstance(result, list)
         assert len(result) == 1
+
+
+def test_remove_duplicate_entries(tmp_path) -> None:
+    def entry(version: str, hash: str):
+        return cleandoc(f"""
+            nvidia-cublas=={version} ; platform_system == "Linux" \
+               --hash=sha256:{hash}
+        """) + "\n"
+
+    first = entry(version="1.1.1", hash="111")
+    duplicate = entry(version="2.2.2", hash="222")
+    file = tmp_path / "requirements.txt"
+    file.write_text(first + duplicate)
+    remove_duplicate_entries(file)
+    assert file.read_text() == first

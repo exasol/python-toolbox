@@ -169,6 +169,22 @@ class Vulnerability(BaseModel):
             """)
 
 
+def remove_duplicate_entries(path: Path) -> None:
+    unique: set[str] = set()
+    first = True
+    buffer = ""
+    with path.open() as f:
+        while line := f.readline():
+            if first:
+                name = line.split("=")[0]
+                skip = bool(name in unique)
+                unique.add(name)
+            if not skip:
+                buffer += line
+            first = not line.endswith("\\\n")
+    path.write_text(buffer)
+
+
 def export_dependencies_to_file(output_file: Path, working_directory: Path) -> None:
     """
     Export all dependencies to a requirements.txt format
@@ -195,6 +211,7 @@ def export_dependencies_to_file(output_file: Path, working_directory: Path) -> N
         cwd=working_directory,
     )  # nosec: B603 - allow fixed poetry usage
     if result.returncode == 0:
+        remove_duplicate_entries(output_file)
         return
 
     if result.stderr.startswith("The requested command export does not exist"):
