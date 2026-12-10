@@ -1,5 +1,7 @@
+import contextlib
 import json
 import re
+from collections.abc import Callable
 from inspect import cleandoc
 from pathlib import Path
 from subprocess import CompletedProcess
@@ -8,6 +10,7 @@ from unittest.mock import Mock
 
 import pytest
 
+from exasol.toolbox.util.dependencies import audit
 from exasol.toolbox.util.dependencies.audit import (
     PipAuditException,
     PoetryException,
@@ -18,6 +21,7 @@ from exasol.toolbox.util.dependencies.audit import (
     export_dependencies_to_file,
     get_vulnerabilities,
     get_vulnerabilities_from_latest_tag,
+    remove_duplicates,
 )
 from noxconfig import PROJECT_CONFIG
 
@@ -36,8 +40,27 @@ def completed_process(
 
 
 @pytest.fixture
-def mock_poetry_export():
-    return completed_process(stdout="dummy_requirements_content")
+def mock_remove_duplicates(monkeypatch):
+    mock = Mock()
+    monkeypatch.setattr(audit, "remove_duplicates", mock)
+    return mock
+
+
+@pytest.fixture
+def mock_audit_poetry_files(monkeypatch) -> Callable:
+    """
+    Return a contextmanager allowing to mock function
+    audit.audit_poetry_files() with a specific return value.
+    """
+
+    @contextlib.contextmanager
+    def func(return_value):
+        mock = Mock(return_value=return_value)
+        with monkeypatch.context() as m:
+            m.setattr(audit, "audit_poetry_files", mock)
+            yield
+
+    return func
 
 
 def pip_audit_side_effect(stdout: str = "", stderr: str = ""):
@@ -253,7 +276,7 @@ class TestAuditPoetryFiles:
     @staticmethod
     @mock.patch("subprocess.run")
     def test_found_vulnerability_passes(
-        mock_run, mock_poetry_export, sample_vulnerability
+        mock_run, sample_vulnerability, mock_remove_duplicates
     ):
         mock_run.side_effect = pip_audit_side_effect(
             stdout=sample_vulnerability.pip_audit_json,
@@ -273,7 +296,7 @@ class TestAuditPoetryFiles:
 
     @staticmethod
     @mock.patch("subprocess.run")
-    def test_pip_audit_failed_due_to_another_issue(mock_run, mock_poetry_export):
+    def test_pip_audit_failed_due_to_another_issue(mock_run, mock_remove_duplicates):
         error_message = (
             "ERROR:pip_audit._cli:Failed to upgrade `pip`:"
             " ['/tmp/tmpjcn9gz0d/bin/python', '-m', 'pip', 'install',"
@@ -288,7 +311,7 @@ class TestAuditPoetryFiles:
 
 class TestVulnerabilities:
     @staticmethod
-    def test_with_no_vulnerabilities():
+    def test_with_no_vulnerabilities(mock_audit_poetry_files):
         pip_audit_dict = {
             "dependencies": [
                 {
@@ -299,21 +322,14 @@ class TestVulnerabilities:
             ]
         }
         pip_audit_json = json.dumps(pip_audit_dict)
-
-        with mock.patch(
-            "exasol.toolbox.util.dependencies.audit.audit_poetry_files",
-            return_value=pip_audit_json,
-        ):
+        with mock_audit_poetry_files(pip_audit_json):
             result = Vulnerabilities.load_from_pip_audit(working_directory=Path())
 
         assert result == Vulnerabilities(vulnerabilities=[])
 
     @staticmethod
-    def test_with_vulnerability(sample_vulnerability):
-        with mock.patch(
-            "exasol.toolbox.util.dependencies.audit.audit_poetry_files",
-            return_value=sample_vulnerability.pip_audit_json,
-        ):
+    def test_with_vulnerability(sample_vulnerability, mock_audit_poetry_files):
+        with mock_audit_poetry_files(sample_vulnerability.pip_audit_json):
             result = Vulnerabilities.load_from_pip_audit(working_directory=Path())
 
         assert result == Vulnerabilities(
@@ -353,11 +369,8 @@ def test_from_prefix(prefix: str, expected):
 
 
 class TestGetVulnerabilities:
-    def test_with_mock(self, sample_vulnerability):
-        with mock.patch(
-            "exasol.toolbox.util.dependencies.audit.audit_poetry_files",
-            return_value=sample_vulnerability.pip_audit_json,
-        ):
+    def test_with_mock(self, sample_vulnerability, mock_audit_poetry_files):
+        with mock_audit_poetry_files(sample_vulnerability.pip_audit_json):
             result = get_vulnerabilities(PROJECT_CONFIG.root_path)
 
         # if successful, no errors & should be 1 due to mock
@@ -366,11 +379,8 @@ class TestGetVulnerabilities:
 
 
 class TestGetVulnerabilitiesFromLatestTag:
-    def test_with_mock(self, sample_vulnerability):
-        with mock.patch(
-            "exasol.toolbox.util.dependencies.audit.audit_poetry_files",
-            return_value=sample_vulnerability.pip_audit_json,
-        ):
+    def test_with_mock(self, sample_vulnerability, mock_audit_poetry_files):
+        with mock_audit_poetry_files(sample_vulnerability.pip_audit_json):
             result = get_vulnerabilities_from_latest_tag(
                 root_path=PROJECT_CONFIG.root_path
             )
@@ -378,3 +388,53 @@ class TestGetVulnerabilitiesFromLatestTag:
         # if successful, no errors & should be 1 due to mock
         assert isinstance(result, list)
         assert len(result) == 1
+
+
+def req_entry(
+    name: str,
+    version: str,
+    marker: str = 'platform_system == "Linux"',
+    hashes: int = 1,
+    delimiter: str = "\\\n",
+):
+    result = f"{name}=={version} ; {marker}"
+    hash_args = delimiter.join(f"--hash=sha256:H{i+1}" for i in range(hashes))
+    if hash_args:
+        result += f" {delimiter}{hash_args}"
+    return result + "\n"
+
+
+EXTRA_INDEX = "--extra-index-url https://abc"
+LIB = req_entry("lib", "1.1.1")
+NO_HASH = req_entry("lib", "1.1.1", hashes=0)
+DUPLICATE = req_entry("lib", "2.2.2")
+WINDOWS = req_entry("lib", "3.3.3", marker='sys_platform == "win32"')
+OTHER = req_entry("other", "1.1.1")
+MULTI_HASH = req_entry("lib", "1.1.1", hashes=3)
+SINGLE_LINE = req_entry("lib", "1.1.1", hashes=2, delimiter=" ")
+
+
+@pytest.mark.parametrize(
+    "dependencies, expected",
+    [
+        pytest.param("", "", id="empty_file"),
+        pytest.param("\n", "\n", id="empty_line"),
+        pytest.param(EXTRA_INDEX, EXTRA_INDEX, id="extra_index"),
+        pytest.param(LIB, LIB, id="no_duplicate"),
+        pytest.param(WINDOWS, "", id="excluded_by_marker"),
+        pytest.param(WINDOWS + LIB, LIB, id="keep_included_by_marker"),
+        pytest.param(LIB + DUPLICATE, LIB, id="duplicate"),
+        pytest.param(NO_HASH + DUPLICATE, NO_HASH, id="no_hash"),
+        pytest.param(LIB + "\n" + DUPLICATE, LIB + "\n", id="empty_line"),
+        pytest.param(LIB + OTHER + DUPLICATE, LIB + OTHER, id="later_duplicate"),
+        pytest.param(MULTI_HASH + LIB, MULTI_HASH, id="hash_single_multi"),
+        pytest.param(LIB + MULTI_HASH, LIB, id="hash_multi_single"),
+        pytest.param(LIB + SINGLE_LINE, LIB, id="newline_multi_single"),
+        pytest.param(SINGLE_LINE + LIB, SINGLE_LINE, id="newline_single_multi"),
+    ],
+)
+def test_remove_duplicates(tmp_path, dependencies, expected) -> None:
+    file = tmp_path / "requirements.txt"
+    file.write_text(dependencies)
+    remove_duplicates(file)
+    assert file.read_text() == expected
