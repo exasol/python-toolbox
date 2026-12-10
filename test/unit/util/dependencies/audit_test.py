@@ -409,7 +409,9 @@ def req_entry(
 
 LIB = req_entry("lib", "1.1.1")
 NO_HASH = req_entry("lib", "1.1.1", hashes=0)
-EXTRA_INDEX = req_entry("lib", "1.1.1", hashes=0, extra_args="--extra-index-url https://abc")
+EXTRA_INDEX = req_entry(
+    "lib", "1.1.1", hashes=0, extra_args="--extra-index-url https://abc"
+)
 DUPLICATE = req_entry("lib", "2.2.2")
 WINDOWS = req_entry("lib", "3.3.3", marker='sys_platform == "win32"')
 OTHER = req_entry("other", "1.1.1")

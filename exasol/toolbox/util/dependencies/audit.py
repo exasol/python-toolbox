@@ -181,13 +181,9 @@ def remove_duplicates(path: Path) -> None:
     Entries exluded by marker (e.g. different system platform) are ignored.
     For multiple entries not excluded, only the first is kept.
     """
+
     def requirement(line: str) -> Requirement | None:
-        bare = (
-            line
-            .removesuffix("\\")
-            .split(" --hash")[0]
-            .split(" --extra-index")[0]
-        )
+        bare = line.removesuffix("\\").split(" --hash")[0].split(" --extra-index")[0]
         try:
             return Requirement(bare)
         except InvalidRequirement:
@@ -200,7 +196,7 @@ def remove_duplicates(path: Path) -> None:
         while line := f.readline():
             if first and (req := requirement(line.strip())):
                 name = canonicalize_name(req.name)
-                applies = (req.marker is None or req.marker.evaluate())
+                applies = req.marker is None or req.marker.evaluate()
                 keep = applies and name not in unique
                 if keep:
                     unique.add(name)
@@ -208,7 +204,6 @@ def remove_duplicates(path: Path) -> None:
                 buffer += line
             first = not line.endswith("\\\n")
     path.write_text(buffer)
-
 
 
 def export_dependencies_to_file(output_file: Path, working_directory: Path) -> None:
