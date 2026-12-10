@@ -2,7 +2,6 @@ from inspect import cleandoc
 from unittest.mock import patch
 
 import pytest
-import yaml
 from nox.sessions import _SessionQuit
 from pydantic import computed_field
 from ruamel.yaml import YAML
@@ -140,9 +139,7 @@ class TestGenerateWorkflow:
                 "build-artifacts",
                 "publish-to-pypi",
             ],
-            "create-github-release permissions": {
-                "contents": "write"
-            },
+            "create-github-release permissions": {"contents": "write"},
             "publish-docs needs": ["create-github-release"],
             "cd-extension needs": [
                 "check-release-tag",
@@ -150,9 +147,7 @@ class TestGenerateWorkflow:
                 "publish-to-pypi",
                 "create-github-release",
             ],
-            "cd-extension secrets": {
-                "DEPLOY_TOKEN": "${{ secrets.DEPLOY_TOKEN }}"
-            },
+            "cd-extension secrets": {"DEPLOY_TOKEN": "${{ secrets.DEPLOY_TOKEN }}"},
             "cd-extension permissions": {"contents": "read"},
         }
         for keys_str, value in expectation.items():
