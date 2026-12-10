@@ -93,8 +93,7 @@ class TestGenerateWorkflow:
     ):
         workflow_dir = project_config_without_patcher.github_workflow_directory
         workflow_dir.mkdir(parents=True, exist_ok=True)
-        (workflow_dir / "cd-extension.yml").write_text(
-            """name: CD Extension
+        (workflow_dir / "cd-extension.yml").write_text("""name: CD Extension
 
 on:
   workflow_call:
@@ -108,8 +107,7 @@ jobs:
       contents: read
     steps:
       - run: echo deploy
-"""
-        )
+""")
 
         with patch(
             "exasol.toolbox.nox._workflow.PROJECT_CONFIG",
@@ -129,9 +127,7 @@ jobs:
             "build-artifacts",
         ]
         assert cd["jobs"]["publish-to-pypi"]["environment"] == {"name": "pypi"}
-        assert cd["jobs"]["publish-to-pypi"]["permissions"] == {
-            "id-token": "write"
-        }
+        assert cd["jobs"]["publish-to-pypi"]["permissions"] == {"id-token": "write"}
         assert cd["jobs"]["create-github-release"]["needs"] == [
             "check-release-tag",
             "build-artifacts",
@@ -150,12 +146,9 @@ jobs:
         assert cd["jobs"]["cd-extension"]["secrets"] == {
             "DEPLOY_TOKEN": "${{ secrets.DEPLOY_TOKEN }}"
         }
-        assert cd["jobs"]["cd-extension"]["permissions"] == {
-            "contents": "read"
-        }
+        assert cd["jobs"]["cd-extension"]["permissions"] == {"contents": "read"}
         assert (
-            "pypa/gh-action-pypi-publish@"
-            "7245906fb61fa33a13554f9d5fb856fe61758086"
+            "pypa/gh-action-pypi-publish@" "7245906fb61fa33a13554f9d5fb856fe61758086"
         ) in cd_text
         assert "actions/download-artifact@v8" in cd_text
         assert "actions/upload-artifact@v7" in build
