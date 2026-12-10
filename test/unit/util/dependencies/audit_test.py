@@ -48,6 +48,11 @@ def mock_remove_duplicates(monkeypatch):
 
 @pytest.fixture
 def mock_audit_poetry_files(monkeypatch) -> Callable:
+    """
+    Return a contextmanager allowing to mock function
+    audit.audit_poetry_files() with a specific return value.
+    """
+
     @contextlib.contextmanager
     def func(return_value):
         mock = Mock(return_value=return_value)
@@ -392,8 +397,8 @@ def req_entry(name: str, version: str, hashes: int = 1, delimiter: str = "\\\n")
     )
 
 
-V1 = req_entry("lib", "1.1.1")
-V2 = req_entry("lib", "2.2.2")
+LIB = req_entry("lib", "1.1.1")
+DUPLICATE = req_entry("lib", "2.2.2")
 OTHER = req_entry("other", "1.1.1")
 MULTI_HASH = req_entry("lib", "1.1.1", hashes=3)
 SINGLE_LINE = req_entry("lib", "1.1.1", hashes=2, delimiter=" ")
@@ -403,13 +408,13 @@ SINGLE_LINE = req_entry("lib", "1.1.1", hashes=2, delimiter=" ")
     "dependencies, expected",
     [
         pytest.param("", "", id="empty"),
-        pytest.param(V1, V1, id="no_duplicate"),
-        pytest.param(V1 + V2, V1, id="duplicate"),
-        pytest.param(V1 + OTHER + V2, V1 + OTHER, id="later_duplicate"),
-        pytest.param(MULTI_HASH + V1, MULTI_HASH, id="hash_single_multi"),
-        pytest.param(V1 + MULTI_HASH, V1, id="hash_multi_single"),
-        pytest.param(V1 + SINGLE_LINE, V1, id="newline_multi_single"),
-        pytest.param(SINGLE_LINE + V1, SINGLE_LINE, id="newline_single_multi"),
+        pytest.param(LIB, LIB, id="no_duplicate"),
+        pytest.param(LIB + DUPLICATE, LIB, id="duplicate"),
+        pytest.param(LIB + OTHER + DUPLICATE, LIB + OTHER, id="later_duplicate"),
+        pytest.param(MULTI_HASH + LIB, MULTI_HASH, id="hash_single_multi"),
+        pytest.param(LIB + MULTI_HASH, LIB, id="hash_multi_single"),
+        pytest.param(LIB + SINGLE_LINE, LIB, id="newline_multi_single"),
+        pytest.param(SINGLE_LINE + LIB, SINGLE_LINE, id="newline_single_multi"),
     ],
 )
 def test_remove_duplicates(tmp_path, dependencies, expected) -> None:
