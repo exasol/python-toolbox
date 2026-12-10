@@ -14,7 +14,10 @@ from typing import (
 )
 
 import packaging
-from packaging.requirements import Requirement
+from packaging.requirements import (
+    InvalidRequirement,
+    Requirement,
+)
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -180,17 +183,24 @@ def remove_duplicates(path: Path) -> None:
     Reporting security vulnerabilities is accepted to only use the first entry
     for each dependency.
     """
-    def requirement(line: str) -> Requirement:
-        bare = line.removesuffix("\\\n").split(" --hash")[0]
-        return Requirement(bare)
+    def requirement(line: str) -> Requirement | None:
+        bare = (
+            line
+            .removesuffix("\\")
+            .split(" --hash")[0]
+            .split(" --extra-index")[0]
+        )
+        try:
+            return Requirement(bare)
+        except InvalidRequirement:
+            return None
 
     unique: set[str] = set()
     first = True
     buffer = ""
     with path.open() as f:
         while line := f.readline():
-            if first:
-                req = requirement(line)
+            if first and (req := requirement(line.strip())):
                 name = packaging.utils.canonicalize_name(req.name)
                 applies = (req.marker is None or req.marker.evaluate())
                 keep = applies and name not in unique
