@@ -22,6 +22,7 @@ Additionally there are breaking changes to the workflows
 * GitHub workflow file `cd.yml`:
   * Renamed job ID `build-and-publish` to `build-artifacts`
 * GitHub workflow file `build-and-publish.yml`:
+  * Secret `PYPI_TOKEN` has been removed
   * Renamed job ID `build-and-publish` to `build-artifacts`
   * Renamed step `build-artifacts` to `build-distributions`
   * Removed step `publish-release-to-pypi`
