@@ -9,15 +9,13 @@ from enum import Enum
 from inspect import cleandoc
 from pathlib import Path
 from re import search
-from typing import (
-    Any,
-)
+from typing import Any
 
-import packaging
 from packaging.requirements import (
     InvalidRequirement,
     Requirement,
 )
+from packaging.utils import canonicalize_name
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -201,7 +199,7 @@ def remove_duplicates(path: Path) -> None:
     with path.open() as f:
         while line := f.readline():
             if first and (req := requirement(line.strip())):
-                name = packaging.utils.canonicalize_name(req.name)
+                name = canonicalize_name(req.name)
                 applies = (req.marker is None or req.marker.evaluate())
                 keep = applies and name not in unique
                 if keep:
