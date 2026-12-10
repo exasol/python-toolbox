@@ -417,7 +417,8 @@ SINGLE_LINE = req_entry("lib", "1.1.1", hashes=2, delimiter=" ")
 @pytest.mark.parametrize(
     "dependencies, expected",
     [
-        pytest.param("", "", id="empty"),
+        pytest.param("", "", id="empty_file"),
+        pytest.param("\n", "\n", id="empty_line"),
         pytest.param(EXTRA_INDEX, EXTRA_INDEX, id="extra_index"),
         pytest.param(LIB, LIB, id="no_duplicate"),
         pytest.param(WINDOWS, "", id="excluded_by_marker"),
