@@ -385,16 +385,38 @@ class TestGetVulnerabilitiesFromLatestTag:
         assert len(result) == 1
 
 
-def test_remove_duplicates(tmp_path) -> None:
-    def entry(version: str, hash: str):
-        return cleandoc(f"""
-            nvidia-cublas=={version} ; platform_system == "Linux" \
-               --hash=sha256:{hash}
-        """) + "\n"
+def req_entry(name: str, version: str, hashes: int = 1, delimiter: str = "\\\n"):
+    hash_lines = delimiter.join(
+        f"--hash=sha256:H{i+1}" for i in range(hashes)
+    )
+    return (
+        f'{name}=={version} ; platform_system == "Linux" '
+        f'{delimiter}{hash_lines}\n'
+    )
 
-    first = entry(version="1.1.1", hash="111")
-    duplicate = entry(version="2.2.2", hash="222")
+
+V1 = req_entry("lib", "1.1.1")
+V2 = req_entry("lib", "2.2.2")
+OTHER = req_entry("other", "1.1.1")
+MULTI_HASH = req_entry("lib", "1.1.1", hashes=3)
+SINGLE_LINE = req_entry("lib", "1.1.1", hashes=2, delimiter=" ")
+
+
+@pytest.mark.parametrize(
+    "dependencies, expected",
+    [
+        pytest.param("", "", id="empty"),
+        pytest.param(V1, V1, id="no_duplicate"),
+        pytest.param(V1 + V2, V1, id="duplicate"),
+        pytest.param(V1 + OTHER + V2, V1 + OTHER, id="later_duplicate"),
+        pytest.param(MULTI_HASH + V1, MULTI_HASH, id="hash_single_multi"),
+        pytest.param(V1 + MULTI_HASH, V1, id="hash_multi_single"),
+        pytest.param(V1 + SINGLE_LINE, V1, id="newline_multi_single"),
+        pytest.param(SINGLE_LINE + V1, SINGLE_LINE, id="newline_single_multi"),
+    ]
+)
+def test_remove_duplicates(tmp_path, dependencies, expected) -> None:
     file = tmp_path / "requirements.txt"
-    file.write_text(first + duplicate)
+    file.write_text(dependencies)
     remove_duplicates(file)
-    assert file.read_text() == first
+    assert file.read_text() == expected
