@@ -120,7 +120,8 @@ jobs:
         build = (workflow_dir / "build-and-publish.yml").read_text()
         cd_text = (workflow_dir / "cd.yml").read_text()
 
-        assert "push" in cd["on"] and "tags" in cd["on"]["push"]
+        assert "push" in cd["on"]
+        assert "tags" in cd["on"]["push"]
         assert cd["jobs"]["build-artifacts"]["needs"] == ["check-release-tag"]
         assert cd["jobs"]["publish-to-pypi"]["needs"] == [
             "check-release-tag",
