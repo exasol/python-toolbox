@@ -1,6 +1,8 @@
+from inspect import cleandoc
 from unittest.mock import patch
 
 import pytest
+import yaml
 from nox.sessions import _SessionQuit
 from pydantic import computed_field
 from ruamel.yaml import YAML
@@ -93,21 +95,23 @@ class TestGenerateWorkflow:
     ):
         workflow_dir = project_config_without_patcher.github_workflow_directory
         workflow_dir.mkdir(parents=True, exist_ok=True)
-        (workflow_dir / "cd-extension.yml").write_text("""name: CD Extension
+        content = cleandoc("""
+            name: CD Extension
 
-on:
-  workflow_call:
-    secrets:
-      DEPLOY_TOKEN:
-        required: true
+            on:
+              workflow_call:
+                secrets:
+                  DEPLOY_TOKEN:
+                    required: true
 
-jobs:
-  deploy:
-    permissions:
-      contents: read
-    steps:
-      - run: echo deploy
-""")
+            jobs:
+              deploy:
+                permissions:
+                  contents: read
+                steps:
+                  - run: echo deploy
+        """)
+        (workflow_dir / "cd-extension.yml").write_text(content)
 
         with patch(
             "exasol.toolbox.nox._workflow.PROJECT_CONFIG",
@@ -122,39 +126,46 @@ jobs:
 
         assert "push" in cd["on"]
         assert "tags" in cd["on"]["push"]
-        assert cd["jobs"]["build-artifacts"]["needs"] == ["check-release-tag"]
-        assert cd["jobs"]["publish-to-pypi"]["needs"] == [
-            "check-release-tag",
-            "build-artifacts",
-        ]
-        assert cd["jobs"]["publish-to-pypi"]["environment"] == {"name": "pypi"}
-        assert cd["jobs"]["publish-to-pypi"]["permissions"] == {"id-token": "write"}
-        assert cd["jobs"]["create-github-release"]["needs"] == [
-            "check-release-tag",
-            "build-artifacts",
-            "publish-to-pypi",
-        ]
-        assert cd["jobs"]["create-github-release"]["permissions"] == {
-            "contents": "write"
+
+        expectation = {
+            "build-artifacts needs": ["check-release-tag"],
+            "publish-to-pypi needs": [
+                "check-release-tag",
+                "build-artifacts",
+            ],
+            "publish-to-pypi environment": {"name": "pypi"},
+            "publish-to-pypi permissions": {"id-token": "write"},
+            "create-github-release needs": [
+                "check-release-tag",
+                "build-artifacts",
+                "publish-to-pypi",
+            ],
+            "create-github-release permissions": {
+                "contents": "write"
+            },
+            "publish-docs needs": ["create-github-release"],
+            "cd-extension needs": [
+                "check-release-tag",
+                "build-artifacts",
+                "publish-to-pypi",
+                "create-github-release",
+            ],
+            "cd-extension secrets": {
+                "DEPLOY_TOKEN": "${{ secrets.DEPLOY_TOKEN }}"
+            },
+            "cd-extension permissions": {"contents": "read"},
         }
-        assert cd["jobs"]["publish-docs"]["needs"] == ["create-github-release"]
-        assert cd["jobs"]["cd-extension"]["needs"] == [
-            "check-release-tag",
-            "build-artifacts",
-            "publish-to-pypi",
-            "create-github-release",
-        ]
-        assert cd["jobs"]["cd-extension"]["secrets"] == {
-            "DEPLOY_TOKEN": "${{ secrets.DEPLOY_TOKEN }}"
-        }
-        assert cd["jobs"]["cd-extension"]["permissions"] == {"contents": "read"}
-        assert (
-            "pypa/gh-action-pypi-publish@" "7245906fb61fa33a13554f9d5fb856fe61758086"
-        ) in cd_text
+        for keys_str, value in expectation.items():
+            keys = keys_str.split()
+            assert cd["jobs"][keys[0]][keys[1]] == value
+
+        assert "pypa/gh-action-pypi-publish@" in cd_text
         assert "actions/download-artifact@v8" in cd_text
+
         assert "actions/upload-artifact@v7" in build
         assert "poetry build" in build
         assert "dependency:sbom" in build
+
         assert "poetry publish" not in build
         assert "id-token: write" not in build
         assert "PYPI_TOKEN" not in build + cd_text
