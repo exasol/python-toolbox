@@ -194,7 +194,8 @@ def remove_duplicates(path: Path) -> None:
                 name = packaging.utils.canonicalize_name(req.name)
                 applies = (req.marker is None or req.marker.evaluate())
                 keep = applies and name not in unique
-                unique.add(name)
+                if keep:
+                    unique.add(name)
             if keep:
                 buffer += line
             first = not line.endswith("\\\n")
@@ -369,14 +370,3 @@ def get_vulnerabilities(working_directory: Path) -> list[Vulnerability]:
 def get_vulnerabilities_from_latest_tag(root_path: Path) -> list[Vulnerability]:
     with poetry_files_from_latest_tag(root_path=root_path) as tmp_dir:
         return get_vulnerabilities(working_directory=tmp_dir)
-
-
-
-
-if __name__ == "__main__":
-    import packaging
-    from packaging.requirements import Requirement
-    req = Requirement("nvidia-cublas==1.0.0 ; ")
-    can = packaging.utils.canonicalize_name(req.name)
-    # (req.marker is None or req.marker.evaluate())
-    print(can)
