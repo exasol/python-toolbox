@@ -9,10 +9,13 @@ from enum import Enum
 from inspect import cleandoc
 from pathlib import Path
 from re import search
-from typing import (
-    Any,
-)
+from typing import Any
 
+from packaging.requirements import (
+    InvalidRequirement,
+    Requirement,
+)
+from packaging.utils import canonicalize_name
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -169,6 +172,43 @@ class Vulnerability(BaseModel):
             """)
 
 
+def remove_duplicates(path: Path) -> None:
+    """
+    Removes duplicate entries from file requirements.txt as these make
+    pip-audit fail, see pip-audit issue
+    https://github.com/pypa/pip-audit/issues/662.
+
+    Entries excluded by marker (e.g. different system platform) are ignored.
+    For multiple entries not excluded, only the first is kept.
+    """
+
+    def requirement(line: str) -> Requirement | None:
+        if line.startswith("-"):
+            return None
+        bare = line.removesuffix("\\").split(" --hash")[0]
+        try:
+            return Requirement(bare)
+        except InvalidRequirement:
+            return None
+
+    unique: set[str] = set()
+    first = True
+    buffer = ""
+    keep = True
+    with path.open() as f:
+        while line := f.readline():
+            if first and (req := requirement(line.strip())):
+                name = canonicalize_name(req.name)
+                applies = req.marker is None or req.marker.evaluate()
+                keep = applies and name not in unique
+                if keep:
+                    unique.add(name)
+            if keep:
+                buffer += line
+            first = not line.endswith("\\\n")
+    path.write_text(buffer)
+
+
 def export_dependencies_to_file(output_file: Path, working_directory: Path) -> None:
     """
     Export all dependencies to a requirements.txt format
@@ -230,6 +270,7 @@ def audit_poetry_files(working_directory: Path) -> str:
         tmpdir = Path(path)
         requirements_path = tmpdir / "requirements.txt"
         export_dependencies_to_file(requirements_path, working_directory)
+        remove_duplicates(requirements_path)
 
         # CLI option `--disable-pip` skips dependency resolution in pip. The
         # option can be used with hashed requirements files to avoid

@@ -34,6 +34,7 @@ In case you have a file `.workflow-patcher.yml` relying on one of these items:
 
 ## Features
 
+* #1016: Allowed reporting vulnerabilities with duplicate entries in `requirements.txt`
 * #1017: Added support for Trusted Publishing
 
 ## Bugfixes
