@@ -183,7 +183,9 @@ def remove_duplicates(path: Path) -> None:
     """
 
     def requirement(line: str) -> Requirement | None:
-        bare = line.removesuffix("\\").split(" --hash")[0].split(" --extra-index")[0]
+        if line.startswith("-"):
+            return None
+        bare = line.removesuffix("\\").split(" --hash")[0]
         try:
             return Requirement(bare)
         except InvalidRequirement:
@@ -192,6 +194,7 @@ def remove_duplicates(path: Path) -> None:
     unique: set[str] = set()
     first = True
     buffer = ""
+    keep = True
     with path.open() as f:
         while line := f.readline():
             if first and (req := requirement(line.strip())):

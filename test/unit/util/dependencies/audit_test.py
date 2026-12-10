@@ -393,7 +393,6 @@ class TestGetVulnerabilitiesFromLatestTag:
 def req_entry(
     name: str,
     version: str,
-    extra_args: str = "",
     marker: str = 'platform_system == "Linux"',
     hashes: int = 1,
     delimiter: str = "\\\n",
@@ -402,16 +401,12 @@ def req_entry(
     hash_args = delimiter.join(f"--hash=sha256:H{i+1}" for i in range(hashes))
     if hash_args:
         result += f" {delimiter}{hash_args}"
-    if extra_args:
-        result += f" {delimiter}{extra_args}"
     return result + "\n"
 
 
+EXTRA_INDEX = "--extra-index-url https://abc"
 LIB = req_entry("lib", "1.1.1")
 NO_HASH = req_entry("lib", "1.1.1", hashes=0)
-EXTRA_INDEX = req_entry(
-    "lib", "1.1.1", hashes=0, extra_args="--extra-index-url https://abc"
-)
 DUPLICATE = req_entry("lib", "2.2.2")
 WINDOWS = req_entry("lib", "3.3.3", marker='sys_platform == "win32"')
 OTHER = req_entry("other", "1.1.1")
@@ -423,12 +418,12 @@ SINGLE_LINE = req_entry("lib", "1.1.1", hashes=2, delimiter=" ")
     "dependencies, expected",
     [
         pytest.param("", "", id="empty"),
+        pytest.param(EXTRA_INDEX, EXTRA_INDEX, id="extra_index"),
         pytest.param(LIB, LIB, id="no_duplicate"),
         pytest.param(WINDOWS, "", id="excluded_by_marker"),
         pytest.param(WINDOWS + LIB, LIB, id="keep_included_by_marker"),
         pytest.param(LIB + DUPLICATE, LIB, id="duplicate"),
         pytest.param(NO_HASH + DUPLICATE, NO_HASH, id="no_hash"),
-        pytest.param(EXTRA_INDEX + DUPLICATE, EXTRA_INDEX, id="extra_index"),
         pytest.param(LIB + "\n" + DUPLICATE, LIB + "\n", id="empty_line"),
         pytest.param(LIB + OTHER + DUPLICATE, LIB + OTHER, id="later_duplicate"),
         pytest.param(MULTI_HASH + LIB, MULTI_HASH, id="hash_single_multi"),
