@@ -2,12 +2,34 @@
 
 ## Summary
 
-This release removes the code for creating security issues, as project-keeper no longer supports it (see exasol/project-keeper#808). This is a breaking change:
+This release adds support for PyPI Trusted Publishing. This includes breaking changes in the default workflows and may impact file `.workflow-patcher.yml`.
+
+The release also removes the code for creating security issues, as project-keeper no longer supports it (see exasol/project-keeper#808). This is a breaking change, too.
+
+## Breaking Changes
 
 * Removed the GitHub action `security-issues`
 * Removed the CLI commands `tbx security`command group
 
-The release also adds support for PyPI Trusted Publishing. Please see the User Guide for prerequisites and instructions.
+### Breaking Changes related to Trusted Publishing
+
+The next PTB major version by default will assume [Trusted Publishing](https://docs.pypi.org/trusted-publishers/) which is a breaking change regarding your workflows and the CI setup.
+
+* You need to follow the setup instructions in the user guide or patch the workflows to use token-based publishing to PyPI.
+* For the changes in PyPI you will need PyPI administration permissions.
+
+Additionally there are breaking changes to the workflows
+* GitHub workflow file `cd.yml`:
+  * Renamed job ID `build-and-publish` to `build-artifacts`
+* GitHub workflow file `build-and-publish.yml`:
+  * Renamed job ID `build-and-publish` to `build-artifacts`
+  * Renamed step `build-artifacts` to `build-distributions`
+  * Removed step `publish-release-to-pypi`
+  * Removed step `publish-release-to-github`
+
+In case you have a file `.workflow-patcher.yml` relying on one of these items:
+* Update file `.workflow-patcher.yml` to refer to the new IDs
+* Modify the applied changes if required
 
 ## Features
 
