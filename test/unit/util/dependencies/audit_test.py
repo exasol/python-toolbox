@@ -4,7 +4,7 @@ from inspect import cleandoc
 from pathlib import Path
 from subprocess import CompletedProcess
 from unittest import mock
-from unittest.mock import MagicMock
+from unittest.mock import Mock
 
 import pytest
 
@@ -22,13 +22,34 @@ from exasol.toolbox.util.dependencies.audit import (
 from noxconfig import PROJECT_CONFIG
 
 
+def completed_process(
+    returncode: int = 0,
+    stdout: str = "",
+    stderr: str = "",
+) -> CompletedProcess:
+    return Mock(
+        spec=CompletedProcess,
+        returncode=returncode,
+        stdout=stdout,
+        stderr=stderr,
+    )
+
+
 @pytest.fixture
 def mock_poetry_export():
-    result = MagicMock(CompletedProcess)
-    result.returncode = 0
-    result.stdout = "dummy_requirements_content"
-    result.stderr = ""
-    return result
+    return completed_process(stdout="dummy_requirements_content")
+
+
+def pip_audit_side_effect(stdout: str = "", stderr: str = ""):
+    pip_audit_result = completed_process(
+        returncode=(0 if stderr == "" else 1),
+        stdout=stdout,
+        stderr=stderr,
+    )
+    return [
+        completed_process(),  # poetry export passes
+        pip_audit_result,
+    ]
 
 
 class TestVulnerability:
@@ -156,12 +177,11 @@ class TestExportDependenciesToFile:
     @mock.patch("subprocess.run")
     def test_poetry_export_versions(mock_run, tmp_path):
         requirements_txt = tmp_path / "requirements.txt"
-        mock_run.return_value = MagicMock(CompletedProcess)
-        mock_run.return_value.returncode = 0
-        mock_run.return_value.stdout = ""
-        mock_run.return_value.stderr = ""
+        mock_run.return_value = completed_process()
 
         def write_hashes(command, **kwargs):
+            if " ".join(command) == "poetry self add poetry-plugin-export":
+                return mock_run.return_value
             output_file = Path(command[command.index("-o") + 1])
             output_file.write_text(
                 "astroid==4.0.4 --hash=sha256:deadbeef\n"
@@ -199,58 +219,49 @@ class TestExportDependenciesToFile:
     @mock.patch("subprocess.run")
     def test_poetry_export_command_includes_disable_pip(mock_run, tmp_path):
         requirements_txt = tmp_path / "requirements.txt"
-        mock_poetry_export = MagicMock(CompletedProcess)
-        mock_poetry_export.returncode = 0
-        mock_poetry_export.stdout = ""
-        mock_poetry_export.stderr = ""
-        mock_run.side_effect = [mock_poetry_export, mock_poetry_export]
+        mock_poetry_export = completed_process()
+        mock_run.side_effect = [mock_poetry_export]
 
         export_dependencies_to_file(
             output_file=requirements_txt, working_directory=tmp_path
         )
 
-        assert mock_run.call_args.args[0] == [
-            "poetry",
-            "export",
-            "--format=requirements.txt",
-            "--all-groups",
-            "--all-extras",
-            "-o",
-            str(requirements_txt),
-        ]
+        assert mock_run.call_args.args[0] == (
+            [
+                "poetry",
+                "export",
+                "--format=requirements.txt",
+                "--all-groups",
+                "--all-extras",
+                "-o",
+                str(requirements_txt),
+            ]
+        )
 
 
 class TestAuditPoetryFiles:
     @staticmethod
     @mock.patch("subprocess.run")
     def test_poetry_export_fails(mock_run):
-        result = MagicMock(CompletedProcess)
-        result.returncode = 1
-        result.stdout = ""
-        result.stderr = "pyproject.toml changed significantly since poetry.lock was last generated. Run `poetry lock` to fix the lock file.\n"
-        mock_run.return_value = result
+        error_message = "Run poetry.lock to fix the lock file"
+        mock_run.return_value = completed_process(returncode=1, stderr=error_message)
 
         with pytest.raises(PoetryException) as e:
             audit_poetry_files(working_directory=Path())
-        assert e.value.stderr == result.stderr
+        assert e.value.stderr == error_message
 
     @staticmethod
     @mock.patch("subprocess.run")
     def test_found_vulnerability_passes(
         mock_run, mock_poetry_export, sample_vulnerability
     ):
-        mock_pip_audit = MagicMock(CompletedProcess)
-        mock_pip_audit.returncode = 1
-        mock_pip_audit.stdout = sample_vulnerability.pip_audit_json
-        mock_pip_audit.stderr = "Found 1 known vulnerability in 1 package"
-
-        mock_run.side_effect = [
-            mock_poetry_export,  # poetry export passes
-            mock_pip_audit,  # pip-audit finds vulnerability
-        ]
+        mock_run.side_effect = pip_audit_side_effect(
+            stdout=sample_vulnerability.pip_audit_json,
+            stderr="Found 1 known vulnerability in 1 package",
+        )
 
         result = audit_poetry_files(working_directory=Path())
-        assert result == mock_pip_audit.stdout
+        assert result == sample_vulnerability.pip_audit_json
         assert mock_run.call_args_list[1].args[0] == [
             "pip-audit",
             "--disable-pip",
@@ -263,23 +274,16 @@ class TestAuditPoetryFiles:
     @staticmethod
     @mock.patch("subprocess.run")
     def test_pip_audit_failed_due_to_another_issue(mock_run, mock_poetry_export):
-        mock_pip_audit = MagicMock(CompletedProcess)
-        mock_pip_audit.returncode = 1
-        mock_pip_audit.stdout = ""
-        mock_pip_audit.stderr = (
+        error_message = (
             "ERROR:pip_audit._cli:Failed to upgrade `pip`:"
             " ['/tmp/tmpjcn9gz0d/bin/python', '-m', 'pip', 'install',"
             " '--upgrade', 'pip', 'wheel', 'setuptools']"
         )
-
-        mock_run.side_effect = [
-            mock_poetry_export,  # poetry export passes
-            mock_pip_audit,  # pip-audit failed
-        ]
+        mock_run.side_effect = pip_audit_side_effect(stderr=error_message)
 
         with pytest.raises(PipAuditException) as e:
             audit_poetry_files(working_directory=Path())
-        assert e.value.stderr == mock_pip_audit.stderr
+        assert e.value.stderr == error_message
 
 
 class TestVulnerabilities:

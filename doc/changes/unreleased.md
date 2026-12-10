@@ -13,6 +13,10 @@ The release also adds support for PyPI Trusted Publishing. Please see the User G
 
 * #1017: Added support for Trusted Publishing
 
+## Bugfixes
+
+* #1014: Fixed reporting of fixed vulnerabilities in nox session `release:prepare`
+
 ## Refactoring
 
 * #1009: Fixed Sonar issues in test files
