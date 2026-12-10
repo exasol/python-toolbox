@@ -178,7 +178,7 @@ def remove_duplicates(path: Path) -> None:
     pip-audit fail, see pip-audit issue
     https://github.com/pypa/pip-audit/issues/662.
 
-    Entries exluded by marker (e.g. different system platform) are ignored.
+    Entries excluded by marker (e.g. different system platform) are ignored.
     For multiple entries not excluded, only the first is kept.
     """
 
