@@ -386,12 +386,9 @@ class TestGetVulnerabilitiesFromLatestTag:
 
 
 def req_entry(name: str, version: str, hashes: int = 1, delimiter: str = "\\\n"):
-    hash_lines = delimiter.join(
-        f"--hash=sha256:H{i+1}" for i in range(hashes)
-    )
+    hash_lines = delimiter.join(f"--hash=sha256:H{i+1}" for i in range(hashes))
     return (
-        f'{name}=={version} ; platform_system == "Linux" '
-        f'{delimiter}{hash_lines}\n'
+        f'{name}=={version} ; platform_system == "Linux" ' f"{delimiter}{hash_lines}\n"
     )
 
 
@@ -413,7 +410,7 @@ SINGLE_LINE = req_entry("lib", "1.1.1", hashes=2, delimiter=" ")
         pytest.param(V1 + MULTI_HASH, V1, id="hash_multi_single"),
         pytest.param(V1 + SINGLE_LINE, V1, id="newline_multi_single"),
         pytest.param(SINGLE_LINE + V1, SINGLE_LINE, id="newline_single_multi"),
-    ]
+    ],
 )
 def test_remove_duplicates(tmp_path, dependencies, expected) -> None:
     file = tmp_path / "requirements.txt"
