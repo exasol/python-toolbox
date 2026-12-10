@@ -1,7 +1,6 @@
 import contextlib
 import json
 import re
-import subprocess
 from collections.abc import Callable
 from inspect import cleandoc
 from pathlib import Path
@@ -57,7 +56,7 @@ def mock_audit_poetry_files(monkeypatch) -> Callable:
             yield
 
     return func
-    
+
 
 def pip_audit_side_effect(stdout: str = "", stderr: str = ""):
     pip_audit_result = completed_process(
@@ -320,7 +319,7 @@ class TestVulnerabilities:
         pip_audit_json = json.dumps(pip_audit_dict)
         with mock_audit_poetry_files(pip_audit_json):
             result = Vulnerabilities.load_from_pip_audit(working_directory=Path())
-        
+
         assert result == Vulnerabilities(vulnerabilities=[])
 
     @staticmethod
