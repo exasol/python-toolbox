@@ -169,7 +169,7 @@ class Vulnerability(BaseModel):
             """)
 
 
-def remove_duplicate_entries(path: Path) -> None:
+def remove_duplicates(path: Path) -> None:
     unique: set[str] = set()
     first = True
     buffer = ""
@@ -211,7 +211,6 @@ def export_dependencies_to_file(output_file: Path, working_directory: Path) -> N
         cwd=working_directory,
     )  # nosec: B603 - allow fixed poetry usage
     if result.returncode == 0:
-        remove_duplicate_entries(output_file)
         return
 
     if result.stderr.startswith("The requested command export does not exist"):
@@ -247,6 +246,7 @@ def audit_poetry_files(working_directory: Path) -> str:
         tmpdir = Path(path)
         requirements_path = tmpdir / "requirements.txt"
         export_dependencies_to_file(requirements_path, working_directory)
+        remove_duplicates(requirements_path)
 
         # CLI option `--disable-pip` skips dependency resolution in pip. The
         # option can be used with hashed requirements files to avoid

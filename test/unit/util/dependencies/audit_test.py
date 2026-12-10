@@ -1,5 +1,8 @@
+import contextlib
 import json
 import re
+import subprocess
+from collections.abc import Callable
 from inspect import cleandoc
 from pathlib import Path
 from subprocess import CompletedProcess
@@ -8,6 +11,7 @@ from unittest.mock import Mock
 
 import pytest
 
+from exasol.toolbox.util.dependencies import audit
 from exasol.toolbox.util.dependencies.audit import (
     PipAuditException,
     PoetryException,
@@ -18,7 +22,7 @@ from exasol.toolbox.util.dependencies.audit import (
     export_dependencies_to_file,
     get_vulnerabilities,
     get_vulnerabilities_from_latest_tag,
-    remove_duplicate_entries,
+    remove_duplicates,
 )
 from noxconfig import PROJECT_CONFIG
 
@@ -37,9 +41,23 @@ def completed_process(
 
 
 @pytest.fixture
-def mock_poetry_export():
-    return completed_process(stdout="dummy_requirements_content")
+def mock_remove_duplicates(monkeypatch):
+    mock = Mock()
+    monkeypatch.setattr(audit, "remove_duplicates", mock)
+    return mock
 
+
+@pytest.fixture
+def mock_audit_poetry_files(monkeypatch) -> Callable:
+    @contextlib.contextmanager
+    def func(return_value):
+        mock = Mock(return_value=return_value)
+        with monkeypatch.context() as m:
+            m.setattr(audit, "audit_poetry_files", mock)
+            yield
+
+    return func
+    
 
 def pip_audit_side_effect(stdout: str = "", stderr: str = ""):
     pip_audit_result = completed_process(
@@ -254,7 +272,7 @@ class TestAuditPoetryFiles:
     @staticmethod
     @mock.patch("subprocess.run")
     def test_found_vulnerability_passes(
-        mock_run, mock_poetry_export, sample_vulnerability
+        mock_run, sample_vulnerability, mock_remove_duplicates
     ):
         mock_run.side_effect = pip_audit_side_effect(
             stdout=sample_vulnerability.pip_audit_json,
@@ -274,7 +292,7 @@ class TestAuditPoetryFiles:
 
     @staticmethod
     @mock.patch("subprocess.run")
-    def test_pip_audit_failed_due_to_another_issue(mock_run, mock_poetry_export):
+    def test_pip_audit_failed_due_to_another_issue(mock_run, mock_remove_duplicates):
         error_message = (
             "ERROR:pip_audit._cli:Failed to upgrade `pip`:"
             " ['/tmp/tmpjcn9gz0d/bin/python', '-m', 'pip', 'install',"
@@ -289,7 +307,7 @@ class TestAuditPoetryFiles:
 
 class TestVulnerabilities:
     @staticmethod
-    def test_with_no_vulnerabilities():
+    def test_with_no_vulnerabilities(mock_audit_poetry_files):
         pip_audit_dict = {
             "dependencies": [
                 {
@@ -300,21 +318,14 @@ class TestVulnerabilities:
             ]
         }
         pip_audit_json = json.dumps(pip_audit_dict)
-
-        with mock.patch(
-            "exasol.toolbox.util.dependencies.audit.audit_poetry_files",
-            return_value=pip_audit_json,
-        ):
+        with mock_audit_poetry_files(pip_audit_json):
             result = Vulnerabilities.load_from_pip_audit(working_directory=Path())
-
+        
         assert result == Vulnerabilities(vulnerabilities=[])
 
     @staticmethod
-    def test_with_vulnerability(sample_vulnerability):
-        with mock.patch(
-            "exasol.toolbox.util.dependencies.audit.audit_poetry_files",
-            return_value=sample_vulnerability.pip_audit_json,
-        ):
+    def test_with_vulnerability(sample_vulnerability, mock_audit_poetry_files):
+        with mock_audit_poetry_files(sample_vulnerability.pip_audit_json):
             result = Vulnerabilities.load_from_pip_audit(working_directory=Path())
 
         assert result == Vulnerabilities(
@@ -354,11 +365,8 @@ def test_from_prefix(prefix: str, expected):
 
 
 class TestGetVulnerabilities:
-    def test_with_mock(self, sample_vulnerability):
-        with mock.patch(
-            "exasol.toolbox.util.dependencies.audit.audit_poetry_files",
-            return_value=sample_vulnerability.pip_audit_json,
-        ):
+    def test_with_mock(self, sample_vulnerability, mock_audit_poetry_files):
+        with mock_audit_poetry_files(sample_vulnerability.pip_audit_json):
             result = get_vulnerabilities(PROJECT_CONFIG.root_path)
 
         # if successful, no errors & should be 1 due to mock
@@ -367,11 +375,8 @@ class TestGetVulnerabilities:
 
 
 class TestGetVulnerabilitiesFromLatestTag:
-    def test_with_mock(self, sample_vulnerability):
-        with mock.patch(
-            "exasol.toolbox.util.dependencies.audit.audit_poetry_files",
-            return_value=sample_vulnerability.pip_audit_json,
-        ):
+    def test_with_mock(self, sample_vulnerability, mock_audit_poetry_files):
+        with mock_audit_poetry_files(sample_vulnerability.pip_audit_json):
             result = get_vulnerabilities_from_latest_tag(
                 root_path=PROJECT_CONFIG.root_path
             )
@@ -381,7 +386,7 @@ class TestGetVulnerabilitiesFromLatestTag:
         assert len(result) == 1
 
 
-def test_remove_duplicate_entries(tmp_path) -> None:
+def test_remove_duplicates(tmp_path) -> None:
     def entry(version: str, hash: str):
         return cleandoc(f"""
             nvidia-cublas=={version} ; platform_system == "Linux" \
@@ -392,5 +397,5 @@ def test_remove_duplicate_entries(tmp_path) -> None:
     duplicate = entry(version="2.2.2", hash="222")
     file = tmp_path / "requirements.txt"
     file.write_text(first + duplicate)
-    remove_duplicate_entries(file)
+    remove_duplicates(file)
     assert file.read_text() == first
