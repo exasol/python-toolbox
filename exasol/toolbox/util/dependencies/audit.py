@@ -13,6 +13,8 @@ from typing import (
     Any,
 )
 
+import packaging
+from packaging.requirements import Requirement
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -178,19 +180,26 @@ def remove_duplicates(path: Path) -> None:
     Reporting security vulnerabilities is accepted to only use the first entry
     for each dependency.
     """
+    def requirement(line: str) -> Requirement:
+        bare = line.removesuffix("\\\n").split(" --hash")[0]
+        return Requirement(bare)
+
     unique: set[str] = set()
     first = True
     buffer = ""
     with path.open() as f:
         while line := f.readline():
             if first:
-                name = line.split("=")[0]
-                skip = bool(name in unique)
+                req = requirement(line)
+                name = packaging.utils.canonicalize_name(req.name)
+                applies = (req.marker is None or req.marker.evaluate())
+                keep = applies and name not in unique
                 unique.add(name)
-            if not skip:
+            if keep:
                 buffer += line
             first = not line.endswith("\\\n")
     path.write_text(buffer)
+
 
 
 def export_dependencies_to_file(output_file: Path, working_directory: Path) -> None:
@@ -360,3 +369,14 @@ def get_vulnerabilities(working_directory: Path) -> list[Vulnerability]:
 def get_vulnerabilities_from_latest_tag(root_path: Path) -> list[Vulnerability]:
     with poetry_files_from_latest_tag(root_path=root_path) as tmp_dir:
         return get_vulnerabilities(working_directory=tmp_dir)
+
+
+
+
+if __name__ == "__main__":
+    import packaging
+    from packaging.requirements import Requirement
+    req = Requirement("nvidia-cublas==1.0.0 ; ")
+    can = packaging.utils.canonicalize_name(req.name)
+    # (req.marker is None or req.marker.evaluate())
+    print(can)
