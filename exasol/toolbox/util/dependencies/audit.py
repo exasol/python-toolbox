@@ -178,8 +178,8 @@ def remove_duplicates(path: Path) -> None:
     pip-audit fail, see pip-audit issue
     https://github.com/pypa/pip-audit/issues/662.
 
-    Reporting security vulnerabilities is accepted to only use the first entry
-    for each dependency.
+    Entries exluded by marker (e.g. different system platform) are ignored.
+    For multiple entries not excluded, only the first is kept.
     """
     def requirement(line: str) -> Requirement | None:
         bare = (
