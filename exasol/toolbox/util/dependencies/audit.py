@@ -170,6 +170,15 @@ class Vulnerability(BaseModel):
 
 
 def remove_duplicates(path: Path) -> None:
+    """
+    Removes duplicate entries from file requirements.txt as these cause
+    pip-audit to fail.
+
+    See pip-audit issue https://github.com/pypa/pip-audit/issues/662.
+
+    Reporting security vulnerabilities is accepted to only use the first entry
+    for each dependency.
+    """
     unique: set[str] = set()
     first = True
     buffer = ""
