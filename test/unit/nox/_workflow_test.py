@@ -1,8 +1,10 @@
+from inspect import cleandoc
 from unittest.mock import patch
 
 import pytest
 from nox.sessions import _SessionQuit
 from pydantic import computed_field
+from ruamel.yaml import YAML
 
 from exasol.toolbox.config import BaseConfig
 from exasol.toolbox.nox._workflow import (
@@ -80,6 +82,88 @@ class TestGenerateWorkflow:
             )
         )
         assert count == expected_count
+
+    @staticmethod
+    @pytest.mark.parametrize(
+        "nox_session_runner_posargs",
+        [ALL],
+        indirect=["nox_session_runner_posargs"],
+    )
+    def test_release_workflows_use_trusted_publishing(
+        nox_session, project_config_without_patcher
+    ):
+        workflow_dir = project_config_without_patcher.github_workflow_directory
+        workflow_dir.mkdir(parents=True, exist_ok=True)
+        content = cleandoc("""
+            name: CD Extension
+
+            on:
+              workflow_call:
+                secrets:
+                  DEPLOY_TOKEN:
+                    required: true
+
+            jobs:
+              deploy:
+                permissions:
+                  contents: read
+                steps:
+                  - run: echo deploy
+        """)
+        (workflow_dir / "cd-extension.yml").write_text(content)
+
+        with patch(
+            "exasol.toolbox.nox._workflow.PROJECT_CONFIG",
+            new=project_config_without_patcher,
+        ):
+            generate_workflow(nox_session)
+
+        yaml = YAML(typ="safe")
+        cd = yaml.load((workflow_dir / "cd.yml").read_text())
+        build = (workflow_dir / "build-and-publish.yml").read_text()
+        cd_text = (workflow_dir / "cd.yml").read_text()
+
+        assert "push" in cd["on"]
+        assert "tags" in cd["on"]["push"]
+
+        expectation = {
+            "build-artifacts needs": ["check-release-tag"],
+            "publish-to-pypi needs": [
+                "check-release-tag",
+                "build-artifacts",
+            ],
+            "publish-to-pypi environment": {"name": "pypi"},
+            "publish-to-pypi permissions": {"id-token": "write"},
+            "create-github-release needs": [
+                "check-release-tag",
+                "build-artifacts",
+                "publish-to-pypi",
+            ],
+            "create-github-release permissions": {"contents": "write"},
+            "publish-docs needs": ["create-github-release"],
+            "cd-extension needs": [
+                "check-release-tag",
+                "build-artifacts",
+                "publish-to-pypi",
+                "create-github-release",
+            ],
+            "cd-extension secrets": {"DEPLOY_TOKEN": "${{ secrets.DEPLOY_TOKEN }}"},
+            "cd-extension permissions": {"contents": "read"},
+        }
+        for keys_str, value in expectation.items():
+            keys = keys_str.split()
+            assert cd["jobs"][keys[0]][keys[1]] == value
+
+        assert "pypa/gh-action-pypi-publish@" in cd_text
+        assert "actions/download-artifact@v8" in cd_text
+
+        assert "actions/upload-artifact@v7" in build
+        assert "poetry build" in build
+        assert "dependency:sbom" in build
+
+        assert "poetry publish" not in build
+        assert "id-token: write" not in build
+        assert "PYPI_TOKEN" not in build + cd_text
 
     @staticmethod
     @pytest.mark.parametrize(
