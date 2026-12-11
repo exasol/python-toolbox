@@ -53,7 +53,7 @@ PyPI Trusted Publishing
 -----------------------
 
 PTB version 14 and higher by default assume `Trusted Publishing
-<trusted_publishing_>`_ for publishing releases to PiPY which is a breaking
+<trusted_publishing_>`_ for publishing releases to PyPI which is a breaking
 change regarding your workflows and the CI setup. See the changelog for
 details.
 
@@ -84,7 +84,7 @@ In the GitHub repository under *Settings, Environments*:
 Disabling Trusted Publishing
 ----------------------------
 
-In case you project cannot use Trusted Publishing for some reason, as a last
+In case your project cannot use Trusted Publishing for some reason, as a last
 resort you can disable Trusted Publishing and fall back to using a classic
 token.
 
