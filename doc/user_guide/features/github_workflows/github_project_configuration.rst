@@ -91,7 +91,7 @@ token.
 In file ``.workflow-patcher.yml`` add
 
 .. code-block:: yaml
-   :emphasize-lines: 11-12
+   :emphasize-lines: 12-13
 
     workflows:
       - name: cd
