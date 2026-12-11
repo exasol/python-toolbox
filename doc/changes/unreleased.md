@@ -41,6 +41,10 @@ In case you have a file `.workflow-patcher.yml` relying on one of these items:
 
 * #1014: Fixed reporting of fixed vulnerabilities in nox session `release:prepare`
 
+## Documentation
+
+* #1021: Added instructions for disabling Trusted Publishing to the User Guide
+
 ## Refactoring
 
 * #1009: Fixed Sonar issues in test files

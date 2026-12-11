@@ -52,21 +52,56 @@ map it to *environment variables* that are used by your CI/CD automation.
 PyPI Trusted Publishing
 -----------------------
 
+PTB version 14 and higher by default assume `Trusted Publishing
+<trusted_publishing_>`_ for publishing releases to PiPY which is a breaking
+change regarding your workflows and the CI setup. See the changelog for
+details.
+
 Before using the generated release workflow, each project maintainer must
-register a Trusted Publisher for the project's package on `PyPI <pypi_>`_:
+ensure the following configuration.  This is a manual, per-project
+prerequisite. Complete the registration before releasing with the generated
+workflow. Once registered, PyPI publishing uses Trusted Publishing and does
+not need a PyPI API token.
 
-* Publisher: GitHub Actions.
-* Repository owner and name: the consuming project's GitHub identity.
-* Workflow filename: ``.github/workflows/cd.yml``.
-* GitHub environment: ``pypi``.
+On `PyPI <pypi_>`_ register a Trusted Publisher for the project's
+package. This requires administration permissions in PyPI. Use the following
+settings:
 
-Create or configure the ``pypi`` environment in the repository under
-:code:`Settings/Environments`. Add deployment restrictions or required reviewers
-there if appropriate for your release process. The environment name must match the
-one configured for the PyPI Trusted Publisher.
+* Publisher: GitHub Actions
+* Repository owner and name: The org and name of the current GitHub project
+* Workflow filename: ``.github/workflows/cd.yml``
+* GitHub environment: ``pypi``
 
-This is a manual, per-project prerequisite. Complete the registration before
-releasing with the generated workflow. Once registered, PyPI publishing uses
-Trusted Publishing and does not need a PyPI API token.
+In the GitHub repository under *Settings, Environments*:
 
+* Create a GitHub environment called ``pypi``.  The name must match the one
+  configured for the PyPI Trusted Publisher.
+* Add deployment restrictions, e.g. required reviewers.
+
+.. _trusted_publishing: https://docs.pypi.org/trusted-publishers
 .. _pypi: https://pypi.org/
+
+Disabling Trusted Publishing
+----------------------------
+
+In case you project cannot use Trusted Publishing for some reason, as a last
+resort you can disable Trusted Publishing and fall back to using a classic
+token.
+
+In file ``.workflow-patcher.yml`` add
+
+.. code-block:: yaml
+   :emphasize-lines: 11-12
+
+    workflows:
+      - name: cd
+        step_customizations:
+          - action: REPLACE
+            job: publish-to-pypi
+            step_id: publish-to-pypi
+            content:
+              - name: Publish to PyPI
+                id: publish-to-pypi
+                uses: pypa/gh-action-pypi-publish@<hash of latest release>
+                with:
+                  password: ${{ secrets.PYPI_TOKEN }}
