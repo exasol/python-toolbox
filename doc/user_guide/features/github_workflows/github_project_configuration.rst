@@ -102,6 +102,12 @@ In file ``.workflow-patcher.yml`` add
             content:
               - name: Publish to PyPI
                 id: publish-to-pypi
-                uses: pypa/gh-action-pypi-publish@<hash of latest release>
+                # replace <hash> by the hash code from original file cd.yml
+                uses: pypa/gh-action-pypi-publish@<hash>
                 with:
                   password: ${{ secrets.PYPI_TOKEN }}
+
+.. note::
+
+   Job ``publish-to-pypi`` still will have the permission ``id-token: write``
+   which is not required when using a classic token.
