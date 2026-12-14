@@ -37,7 +37,11 @@ dependencies = [
     "mypy>=0.971",
     "myst-parser>=2.0.0,<4",
     "nox>=2022.8.7",
-    "packaging (>=26.4,<27.0)",
+    # The packaging library uses CalVer, so a new year-based major release does not
+    # automatically imply a breaking API change.
+    # Releases are published as needed for ecosystem interoperability PEP changes.
+    # If we encounter a breaking change, upstream projects can narrow the range.
+    "packaging>=26.4",
     "pip-audit>=2.10,<3",
     "pip-licenses>=5.0.0,<6",
     "pluggy>=1.5.0,<2",
