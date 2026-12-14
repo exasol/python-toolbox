@@ -56,9 +56,9 @@ class TestTriggerReleaseWithMocking:
                 ("git", "pull"),
                 ("git", "fetch", "--all"),
                 ("git", "tag", "--list"),
-                ("git", "tag", "0.3.0"),
+                ("git", "tag", "-m", "0.3.0", "0.3.0"),
                 ("git", "push", "origin", "0.3.0"),
-                ("git", "tag", "-f", "v0"),
+                ("git", "tag", "-f", "-m", "v0", "v0"),
                 ("git", "push", "-f", "origin", "v0"),
             ]
         assert result == mock_from_poetry.return_value
@@ -79,7 +79,7 @@ class TestTriggerReleaseWithMocking:
                 ("git", "pull"),
                 ("git", "fetch", "--all"),
                 ("git", "tag", "--list"),
-                ("git", "tag", "0.3.0"),
+                ("git", "tag", "-m", "0.3.0", "0.3.0"),
                 ("git", "push", "origin", "0.3.0"),
             ]
         assert result == mock_from_poetry.return_value
@@ -91,7 +91,7 @@ class TestTriggerReleaseWithMocking:
             ("git", "checkout", "main"),
             ("git", "pull"),
             ("git", "tag", "--list"),
-            ("git", "tag", "0.3.0"),
+            ("git", "tag", "-m", "0.3.0", "0.3.0"),
             ("git", "push", "origin", "0.3.0"),
         ],
     )

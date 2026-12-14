@@ -102,12 +102,12 @@ def _trigger_release(project_config) -> Version:
     if re.search(rf"{release_version}", run("git", "tag", "--list")):
         raise ReleaseError(f"tag {release_version} already exists")
 
-    run("git", "tag", str(release_version))
+    run("git", "tag", "-m", str(release_version), str(release_version))
     run("git", "push", "origin", str(release_version))
 
     if project_config.create_major_version_tags:
         major_release_version = f"v{release_version.major}"
-        run("git", "tag", "-f", str(major_release_version))
+        run("git", "tag", "-f", "-m", major_release_version, major_release_version)
         run("git", "push", "-f", "origin", str(major_release_version))
 
     return release_version

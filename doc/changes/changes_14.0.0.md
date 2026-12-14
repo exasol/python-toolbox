@@ -40,6 +40,7 @@ In case you have a file `.workflow-patcher.yml` relying on one of these items:
 ## Bugfixes
 
 * #1014: Fixed reporting of fixed vulnerabilities in nox session `release:prepare`
+* Fixed `release:trigger` hanging when git tag signing is enabled by passing a message to `git tag`
 
 ## Documentation
 
