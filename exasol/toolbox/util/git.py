@@ -20,9 +20,19 @@ class Git:
     @run_command
     def get_latest_tag():
         """
-        Get the latest tag from the git repository.
+        Get the latest release tag (e.g. `14.0.0`) from the git repository.
+
+        Moving major version tags (e.g. `v14`) are ignored, as they are not a
+        specific release version.
         """
-        return ["git", "describe", "--tags", "--abbrev=0"]
+        return [
+            "git",
+            "describe",
+            "--tags",
+            "--abbrev=0",
+            "--match",
+            "[0-9]*.[0-9]*.[0-9]*",
+        ]
 
     @staticmethod
     @run_command
