@@ -117,6 +117,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           BASE_BRANCH=$(gh repo view --json defaultBranchRef -q .defaultBranchRef.name)
+          HEAD_BRANCH=$(git rev-parse --abbrev-ref HEAD)
           DEPENDENCY_UPDATE_REPORT="$(cat vulnerabilities.json)"
 
           PR_BODY="Automated dependency update for \`poetry.lock\`.
@@ -130,6 +131,7 @@ jobs:
 
           PR_URL=$(gh pr create \
                       --base "$BASE_BRANCH" \
+                      --head "$HEAD_BRANCH" \
                       --label "security" \
                       --title "Update dependencies to fix vulnerabilities ($(date '+%Y-%m-%d'))" \
                       --body "$PR_BODY")
