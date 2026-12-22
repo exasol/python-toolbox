@@ -50,6 +50,9 @@ poetry run -- nox -s skills:install
 
 ## Documentation and changelog sessions
 
+The `docs:*` and `links:*` sessions that use Sphinx require Python 3.13 and the
+`exasol-toolbox[docs]` extra.
+
 | Session | Use | Notes |
 | --- | --- | --- |
 | `docs:build` | Build current documentation. | It runs Sphinx HTML build. It makes warnings errors. |
