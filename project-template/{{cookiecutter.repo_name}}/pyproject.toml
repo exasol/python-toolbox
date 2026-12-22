@@ -15,6 +15,11 @@ classifiers = [
 ]
 dependencies = []
 
+[project.optional-dependencies]
+docs = [
+    "exasol-toolbox[docs]{{cookiecutter.exasol_toolbox_version_range}}",
+]
+
 [dependency-groups]
 dev = [
     "exasol-toolbox{{cookiecutter.exasol_toolbox_version_range}}",
