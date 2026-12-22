@@ -23,8 +23,9 @@ jobs:
         id: set-up-python-and-poetry-environment
         uses: exasol/python-toolbox/.github/actions/python-environment@v14
         with:
-          python-version: "3.11"
+          python-version: "3.13"
           poetry-version: "2.3.0"
+          extras: docs
 
       - name: Build Documentation
         id: build-documentation

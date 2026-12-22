@@ -28,7 +28,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-versions }}
           poetry-version: "2.3.0"
-
+          extras: docs
       - name: Run Unit Tests
         id: run-unit-tests
         run: poetry run -- nox -s test:unit -- --coverage
