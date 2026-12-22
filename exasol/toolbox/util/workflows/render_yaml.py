@@ -36,6 +36,7 @@ class GithubTemplateContext(BaseModel):
 
     custom_workflows: dict[str, object]
     dependency_manager_version: str
+    docs_python_version: str | None
     has_documentation: bool
     minimum_python_version: str
     os_version: str

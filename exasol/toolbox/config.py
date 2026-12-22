@@ -99,6 +99,12 @@ def minimum_declared_version(versions: tuple[str, ...]) -> str:
 ValidPluginHook = Annotated[type[Any], AfterValidator(validate_plugin_hook)]
 ValidVersionStr = Annotated[str, AfterValidator(valid_version_string)]
 
+"""
+Minimum Python version required to build the documentation.
+"""
+DOCS_PYTHON_VERSION = "3.13"
+
+
 DEFAULT_EXCLUDED_PATHS = {
     ".eggs",
     ".html-documentation",
@@ -235,6 +241,29 @@ class BaseConfig(BaseModel):
 
     @computed_field  # type: ignore[misc]
     @property
+    def docs_python_version(self) -> str | None:
+        """
+        Python version used by the GitHub workflows to build the documentation,
+        or ``None`` if the project has no documentation.
+
+        Defaults to the lowest of the ``python_versions`` which is at least
+        :data:`DOCS_PYTHON_VERSION`. Override this property to use another version.
+        """
+        if not self.has_documentation:
+            return None
+        required = version.parse(DOCS_PYTHON_VERSION)
+        supported = tuple(
+            v for v in self.python_versions if version.parse(v) >= required
+        )
+        if not supported:
+            raise ValueError(
+                f"Building the documentation requires Python {DOCS_PYTHON_VERSION} "
+                f"or later, but python_versions is: {self.python_versions}"
+            )
+        return minimum_declared_version(supported)
+
+    @computed_field  # type: ignore[misc]
+    @property
     def minimum_python_version(self) -> str:
         """
         Minimum Python version declared from the ``python_versions`` list
@@ -344,6 +373,7 @@ class BaseConfig(BaseModel):
         return GithubTemplateContext(
             custom_workflows=custom_workflow_extractor.build_custom_workflow_dict(),
             dependency_manager_version=self.dependency_manager.version,
+            docs_python_version=self.docs_python_version,
             has_documentation=self.has_documentation,
             minimum_python_version=self.minimum_python_version,
             os_version=self.os_version,

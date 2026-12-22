@@ -1,6 +1,22 @@
-import pytest
+import sys
 
-from exasol.toolbox.config import BaseConfig
+import pytest
+from packaging.version import Version
+
+from exasol.toolbox.config import (
+    DOCS_PYTHON_VERSION,
+    BaseConfig,
+)
+
+
+@pytest.fixture
+def requires_docs_python_version():
+    """
+    Expect tests of the documentation to fail below the Python version required
+    for it, as the `docs` extra does not install its dependencies there.
+    """
+    if sys.version_info[:2] < Version(DOCS_PYTHON_VERSION).release:
+        pytest.xfail(f"documentation requires Python {DOCS_PYTHON_VERSION}")
 
 
 @pytest.fixture

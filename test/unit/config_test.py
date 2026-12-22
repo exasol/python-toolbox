@@ -75,6 +75,7 @@ class TestBaseConfig:
                     },
                 },
                 "dependency_manager_version": "2.3.0",
+                "docs_python_version": "3.13",
                 "has_documentation": True,
                 "minimum_python_version": "3.11",
                 "os_version": "ubuntu-26.04",
@@ -86,6 +87,7 @@ class TestBaseConfig:
                 ),
                 "sonar_token_name": "SONAR_TOKEN",
             },
+            "docs_python_version": "3.13",
             "minimum_exasol_version": "8.29.13",
             "minimum_python_version": "3.11",
             "minimum_python_version_compact": "311",
@@ -332,3 +334,25 @@ class TestDependencyManager:
             UserWarning, match="Poetry version exceeds last tested version"
         ):
             DependencyManager(name="poetry", version="2.4.0")
+
+
+class TestDocsPythonVersion:
+    @staticmethod
+    @pytest.mark.parametrize(
+        "python_versions, expected",
+        [
+            (("3.11", "3.13", "3.14"), "3.13"),
+            (("3.14", "3.11"), "3.14"),
+        ],
+    )
+    def test_works_as_expected(test_project_config_factory, python_versions, expected):
+        conf = test_project_config_factory(python_versions=python_versions)
+
+        assert conf.docs_python_version == expected
+
+    @staticmethod
+    def test_raises_without_supported_version(test_project_config_factory):
+        conf = test_project_config_factory(python_versions=("3.11", "3.12"))
+
+        with pytest.raises(ValueError, match="requires Python 3.13 or later"):
+            _ = conf.docs_python_version
