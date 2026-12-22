@@ -44,13 +44,17 @@ class UpdateTemplates:
         for action in self.github_actions:
             update_github_yml(action, version)
 
+        if patcher := config.github_workflow_patcher_yaml:
+            update_github_yml(patcher, version)
+
         update_cookiecutter_default(version)
 
     @hookimpl
     def prepare_release_add_files(self, session, config) -> list[Path]:
-        return (
-            self.github_template_workflows + self.github_actions + [COOKIECUTTER_JSON]
-        )
+        files = self.github_template_workflows + self.github_actions
+        if patcher := config.github_workflow_patcher_yaml:
+            files.append(patcher)
+        return files + [COOKIECUTTER_JSON]
 
 
 ROOT_PATH = Path(__file__).parent
