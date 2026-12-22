@@ -35,6 +35,43 @@ The final building & serving of the documentation happens in GitHub workflow ``g
 | ``links:list``           | No               | Lists all links in the documentation   |
 +--------------------------+------------------+----------------------------------------+
 
+.. _documentation_dependencies:
+
+Installation and Python Version
++++++++++++++++++++++++++++++++
+
+Sphinx and its extensions are not installed with the PTB by default. Declare a
+``docs`` extra in your project's ``pyproject.toml`` which pulls in the PTB's one:
+
+.. code-block:: toml
+
+    [project.optional-dependencies]
+    docs = [
+        "exasol-toolbox[docs]",
+    ]
+
+Use the same version range as for your other ``exasol-toolbox`` dependency, and
+install the extra with:
+
+.. code-block:: bash
+
+    poetry install --extras docs
+
+The name ``docs`` is required, as the GitHub workflows which build the documentation
+install this extra.
+
+Building the documentation requires Python 3.13. Older Sphinx releases depend on a
+``docutils`` release with known vulnerabilities (CVE-2026-144963 and CVE-2026-144966).
+On Python 3.11 and 3.12, the ``docs`` extra installs nothing, and the documentation
+sessions, including ``links:check`` and ``links:list``, do not work.
+
+Your project can still support older Python versions. The GitHub workflows build the
+documentation with
+:py:attr:`~exasol.toolbox.config.BaseConfig.docs_python_version`, by default the
+lowest of your :ref:`python_versions <python_versions>` from 3.13 on. If there is
+none, generating the workflows fails. Override the property in your ``noxconfig.py``
+to use another version.
+
 .. _documentation_configuration:
 
 Configuration
@@ -48,6 +85,13 @@ default content. If your project needs adjustment, please refer to:
 * the `general sphinx documentation <https://www.sphinx-doc.org/en/master/>`__.
 * specifically to the `Linkcheck Builder <https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-the-linkcheck-builder>`__
   for ``links:check`` and ``links:list``.
+
+Sphinx 9 can fail to import some modules with ``autodoc``, for example modules
+containing certain pydantic models. In that case, add the following to ``doc/conf.py``:
+
+.. code-block:: python
+
+    autodoc_use_legacy_class_based = True
 
 ``gh-pages.yml``
 ^^^^^^^^^^^^^^^^

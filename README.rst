@@ -48,6 +48,7 @@ Your one-stop solution for managing all standard tasks and core workflows of you
 -----------------
 
 - `Python <https://www.python.org/>`__ >= 3.11.5
+- `Python <https://www.python.org/>`__ 3.13 or later to build documentation
 
 💾 Installation
 ---------------
@@ -55,6 +56,12 @@ Your one-stop solution for managing all standard tasks and core workflows of you
 .. code-block:: shell
 
     pip install exasol-toolbox
+
+To build documentation, install the ``docs`` extra with Python 3.13 or later:
+
+.. code-block:: shell
+
+    pip install "exasol-toolbox[docs]"
 
 📚 Documentation
 ----------------

@@ -20,6 +20,7 @@ from rich.console import Console
 from rich.logging import RichHandler
 from sphinx import config as sphinx_config
 from sphinx import project as sphinx_project
+from sphinx.util.tags import Tags
 
 from exasol.toolbox.sphinx.multiversion import (
     git,
@@ -50,7 +51,8 @@ def load_sphinx_config_worker(q, confpath, confoverrides, add_defaults):
         with working_dir(confpath):
             current_config = sphinx_config.Config.read(
                 confpath,
-                confoverrides,
+                overrides=confoverrides,
+                tags=Tags(),
             )
 
         if add_defaults:

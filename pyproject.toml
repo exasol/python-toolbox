@@ -30,12 +30,10 @@ dependencies = [
     "black>=26.3.1,<27",
     "coverage>=6.4.4,<8.0.0",
     "cyclonedx-bom (>=7.3.0,<8.0.0)",
-    "furo>=2022.9.15",
     "importlib-resources>=5.12.0",
     "isort>=7.0.0,<8",
     "jinja2>=3.1.6,<4",
     "mypy>=0.971",
-    "myst-parser>=2.0.0,<4",
     "nox>=2022.8.7",
     # The packaging library uses CalVer, so a new year-based major release does not
     # automatically imply a breaking API change.
@@ -54,17 +52,25 @@ dependencies = [
     "ruamel-yaml (>=0.18.0,<=0.18.16)",
     "ruff>=0.14.5,<0.15",
     "sbomconvert (>=0.1.0,<0.2.0)",
-    "shibuya>=2024.5.14",
-    "sphinx>=5.3,<8",
-    "sphinx-copybutton>=0.5.0,<0.6",
-    "sphinx-inline-tabs>=2023.4.21,<2024",
-    "sphinx-design>=0.5.0,<1",
-    "sphinx-toolbox>=4.0.0,<5",
-    "sphinxcontrib-mermaid (>=2.0.0,<3.0.0)",
     "structlog (>=25.5.0,<26.0.0)",
     "typer[all]>=0.7.0",
     "twine>=6.1.0,<7",
     "zizmor (>=1.25.2,<2.0.0)",
+]
+
+[project.optional-dependencies]
+# Sphinx >= 9.2 is needed for a docutils release without known vulnerabilities,
+# and it requires Python 3.13.
+docs = [
+    "furo>=2022.9.15; python_version >= '3.13'",
+    "myst-parser>=5.2.1,<6; python_version >= '3.13'",
+    "shibuya>=2024.5.14; python_version >= '3.13'",
+    "sphinx>=9.2,<10; python_version >= '3.13'",
+    "sphinx-copybutton>=0.5.0,<0.6; python_version >= '3.13'",
+    "sphinx-inline-tabs>=2025.12.21.14,<2026; python_version >= '3.13'",
+    "sphinx-design>=0.5.0,<1; python_version >= '3.13'",
+    "sphinx-toolbox>=4.0.0,<5; python_version >= '3.13'",
+    "sphinxcontrib-mermaid (>=2.0.0,<3.0.0); python_version >= '3.13'",
 ]
 
 [project.scripts]
@@ -134,6 +140,11 @@ module = [
     "test.integration.*",
 ]
 ignore_errors = true
+
+# Only installed on Python 3.13, see the `docs` extra
+[[tool.mypy.overrides]]
+module = ["sphinx.*"]
+ignore_missing_imports = true
 
 [tool.ruff.lint]
 extend-ignore = [

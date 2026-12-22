@@ -43,6 +43,8 @@ extensions = [
     "exasol.toolbox.sphinx.multiversion",
 ]
 add_module_names = False
+# Sphinx 9 rewrote autodoc, which fails to import some pydantic models
+autodoc_use_legacy_class_based = True
 intersphinx_mapping = {"python": ("https://docs.python.org/3", None)}
 
 # Make sure the target is unique

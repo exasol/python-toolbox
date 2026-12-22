@@ -4,11 +4,14 @@ from unittest.mock import Mock
 
 import pytest
 
-from exasol.toolbox.sphinx.multiversion.sphinx import VersionInfo
+pytestmark = pytest.mark.usefixtures("requires_docs_python_version")
 
 
 @pytest.fixture
 def version_info(tmp_path):
+    # imported here, as Sphinx is not installed for all Python versions
+    from exasol.toolbox.sphinx.multiversion.sphinx import VersionInfo
+
     root = tmp_path
 
     mock = Mock()

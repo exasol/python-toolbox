@@ -1,4 +1,5 @@
 import shutil
+import sys
 from unittest.mock import (
     MagicMock,
     patch,
@@ -9,6 +10,8 @@ from nox.sessions import _SessionQuit
 
 from exasol.toolbox.nox._documentation import (
     _docs_links_check,
+    build_docs,
+    build_multiversion,
     docs_links_check,
     docs_list_links,
 )
@@ -51,6 +54,7 @@ def set_up_doc_with_link(config, index):
     dummy_rst.write_text("https://examle.invalid\n:ref:`Test`")
 
 
+@pytest.mark.usefixtures("requires_docs_python_version")
 class TestDocsListLinks:
     @pytest.mark.slow
     @staticmethod
@@ -72,6 +76,7 @@ class TestDocsListLinks:
                     docs_list_links(nox_session)
 
 
+@pytest.mark.usefixtures("requires_docs_python_version")
 @pytest.mark.slow
 @pytest.mark.parametrize(
     "file_content, expected_code, expected_message",
@@ -107,6 +112,7 @@ def test_docs_links_check(config, index, file_content, expected_code, expected_m
     assert expected_message in message
 
 
+@pytest.mark.usefixtures("requires_docs_python_version")
 class TestDocsLinksCheck:
     @staticmethod
     def test_works_as_expected_for_good_link(nox_session, config):
@@ -125,3 +131,14 @@ class TestDocsLinksCheck:
                     docs_links_check(nox_session)
 
         assert capsys.readouterr().out == "\x1b[31merrors:\n[broken] ....\n"
+
+
+@pytest.mark.parametrize(
+    "session_function",
+    [build_docs, build_multiversion, docs_links_check, docs_list_links],
+)
+def test_sessions_stop_on_too_old_python(nox_session, monkeypatch, session_function):
+    monkeypatch.setattr(sys, "version_info", (3, 12, 0))
+
+    with pytest.raises(_SessionQuit, match="requires Python 3.13"):
+        session_function(nox_session)

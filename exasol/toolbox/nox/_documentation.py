@@ -11,12 +11,27 @@ from pathlib import Path
 
 import nox
 from nox import Session
+from packaging.version import Version
 
-from exasol.toolbox.config import BaseConfig
+from exasol.toolbox.config import (
+    DOCS_PYTHON_VERSION,
+    BaseConfig,
+)
 from exasol.toolbox.nox._shared import DOCS_OUTPUT_DIR
 from noxconfig import (
     PROJECT_CONFIG,
 )
+
+
+def _check_python_version(session: nox.Session) -> None:
+    """
+    Stop the session if Python is too old for the documentation dependencies.
+    """
+    if sys.version_info[:2] < Version(DOCS_PYTHON_VERSION).release:
+        session.error(
+            f"The documentation requires Python {DOCS_PYTHON_VERSION} or later, "
+            f"but this is Python {sys.version_info[0]}.{sys.version_info[1]}"
+        )
 
 
 def _build_docs(session: nox.Session, config: BaseConfig) -> None:
@@ -61,12 +76,14 @@ def _git_diff_changes_main() -> int:
 @nox.session(name="docs:multiversion", python=False)
 def build_multiversion(session: Session) -> None:
     """Builds the multiversion project documentation"""
+    _check_python_version(session)
     _build_multiversion_docs(session, PROJECT_CONFIG)
 
 
 @nox.session(name="docs:build", python=False)
 def build_docs(session: Session) -> None:
     """Builds the project documentation"""
+    _check_python_version(session)
     _build_docs(session, PROJECT_CONFIG)
 
 
@@ -146,6 +163,7 @@ def _docs_links_check(doc_config: Path, args):
 @nox.session(name="links:list", python=False)
 def docs_list_links(session: Session) -> None:
     """List all the links within the documentation."""
+    _check_python_version(session)
     r_code, text = _docs_list_links(PROJECT_CONFIG.documentation_path)
     print(text)
     if r_code != 0:
@@ -155,6 +173,7 @@ def docs_list_links(session: Session) -> None:
 @nox.session(name="links:check", python=False)
 def docs_links_check(session: Session) -> None:
     """Checks whether all links in the documentation are accessible."""
+    _check_python_version(session)
     parser = argparse.ArgumentParser(
         prog="nox -s links:check",
         usage="nox -s links:check -- [-h] [-o |--output]",
